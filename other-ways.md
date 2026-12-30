@@ -19,6 +19,7 @@ You choose the moments and write them in a small file. The tool makes the Short.
 2. [Download this kit](https://github.com/ideaSquared/public-shorts-starter/archive/refs/heads/main.zip), unzip it, and open a terminal in that folder.
 3. See if everything is ready: `uv run shorts.py check`
 4. Type out the words of your video: `uv run shorts.py words "my video.mp4"`
+   With an Nvidia graphics card, add `--gpu`. It is much quicker, and downloads about 3 GB the first time.
 5. Open `shorts/my-video/words.txt`, and choose your moments.
 6. Copy `plan-example.json` to `shorts/my-video/plan.json`, and put in your video and your times. [Every setting is explained here](.claude/skills/make-a-short/SKILL.md#planjson).
 7. Make the Short: `uv run shorts.py make shorts/my-video/plan.json`

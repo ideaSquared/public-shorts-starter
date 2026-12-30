@@ -54,6 +54,61 @@ class Words(unittest.TestCase):
         self.assertNotIn(r'{\b1}', shorts.styled([[0, 1, r'{\b1}hi']], 'yellow'))
 
 
+class Card(unittest.TestCase):
+    """Which part of the computer listens. No speech model and no graphics card is needed"""
+    def words(self, *extra, ended=0, found=('Some card', 8192), env=None, wrong=None):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()) as said, contextlib.redirect_stderr(io.StringIO()):
+            video = Path(temp) / 'a.mp4'
+            video.write_bytes(b'x')
+            with mock.patch.object(shorts, 'about', lambda v: (60, True)), mock.patch.object(shorts, 'folder', lambda v: Path(temp)), \
+                    mock.patch.object(shorts, 'card', lambda: found), mock.patch.object(shorts, 'listen', side_effect=wrong) as self.listen, \
+                    mock.patch.dict(shorts.os.environ, env or {}), \
+                    mock.patch.object(shorts.subprocess, 'run', return_value=mock.Mock(returncode=ended)) as self.program:
+                shorts.main(['words', str(video), *extra])
+        return said.getvalue()
+
+    def used(self):
+        return self.listen.call_args.args[-2:]
+
+    def test_the_processor_is_the_usual(self):
+        self.words()
+        self.program.assert_not_called()
+        self.assertEqual(self.used(), (False, 'small'))
+
+    def test_the_card_listens_in_a_program_of_its_own(self):
+        self.words('--gpu', '--language', 'en')
+        command = self.program.call_args.args[0]
+        self.assertEqual(command[-2:], ['--language', 'en'])
+        self.assertIn('nvidia-cudnn-cu12==9.*', command)
+        self.listen.assert_not_called()
+
+    def test_that_program_uses_the_better_model_if_it_fits(self):
+        for memory, model in ((8192, 'turbo'), (2048, 'small')):
+            self.words('--gpu', found=('Some card', memory), env={shorts.ON_CARD: '1'})
+            self.program.assert_not_called()
+            self.assertEqual(self.used(), (True, model))
+
+    def test_the_processor_takes_over(self):
+        self.assertIn('no Nvidia card', self.words('--gpu', found=None))
+        self.assertEqual(self.used(), (False, 'small'))
+        for ended in (1, 3221226505, -6):       # an error, and a crash on Windows and on Linux
+            self.assertIn('starts again on the processor', self.words('--gpu', ended=ended))
+            self.assertEqual(self.used(), (False, 'small'))
+
+    def test_a_problem_with_the_video_is_not_tried_twice(self):
+        with self.assertRaises(SystemExit) as end:
+            self.words('--gpu', env={shorts.ON_CARD: '1'}, wrong=shorts.Problem('No talking'))
+        self.assertEqual(end.exception.code, shorts.PROBLEM)
+        with self.assertRaises(SystemExit):
+            self.words('--gpu', ended=shorts.PROBLEM)
+        self.listen.assert_not_called()
+
+    def test_no_nvidia_card_is_not_an_error(self):
+        for answer in (FileNotFoundError(), mock.Mock(stdout=''), mock.Mock(stdout='NVIDIA-SMI has failed')):
+            with mock.patch.object(shorts.subprocess, 'run', side_effect=[answer]):
+                self.assertIsNone(shorts.card())
+
+
 class Plans(unittest.TestCase):
     def plan(self, text):
         with tempfile.TemporaryDirectory() as temp:
