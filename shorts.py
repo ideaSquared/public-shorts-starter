@@ -567,6 +567,7 @@ def words_command(args):
 def look_command(args):
     video = find(args.video)
     length, _ = about(video)
+    print('This video is {:.1f} seconds long, {} wide and {} tall'.format(length, *size(video, 0, 'null')))
     out = folder(video)
     for second in args.seconds:
         if not 0 <= second < length:
@@ -598,12 +599,14 @@ def make_command(args):
     look = looked(plan)
     video = find(plan['video'], path.parent)
     length, sound = about(video)
-    if not sound:
-        raise Problem('This video has no sound.')
-    saved = folder(video) / 'words.json'
-    if not saved.exists():
-        raise Problem(f'First run: uv run shorts.py words "{video}"')
-    saved = json.loads(saved.read_text(encoding='utf-8'))
+    subtitled, saved = plan.get('subtitles', True), folder(video) / 'words.json'
+    if saved.exists():
+        saved = json.loads(saved.read_text(encoding='utf-8'))
+    elif subtitled:
+        raise Problem(f'First run: uv run shorts.py words "{video}"\nIf nobody talks in it, or it has subtitles already, put "subtitles": false in the plan')
+    else:       # nothing to bleep or to move the cuts to
+        saved = {'video': stamp(video), 'words': []}
+        print('NOTE: the words were not typed out, so nothing is bleeped.')
     if saved['video'][1] != video.stat().st_size:
         raise Problem(f'The video has changed since it was typed out. Run: uv run shorts.py words "{video}" --again')
     every, total, beeped, parts, warnings = saved['words'], 0, 0, [], []
@@ -624,6 +627,7 @@ def make_command(args):
             here = [[a - start, b - start, w] for a, b, w in every if start <= (a + b) / 2 <= end]
             quiet = bleeps(here) if plan.get('bleep', True) else []
             lines = subtitles(correct(here, {**plan.get('fix', {}), **clip.get('fix', {})}), look['words'])
+            lines = lines if subtitled else []
             big, pictures, noises = graphics(clip, start, end, number, path.parent)
             noises = under(voice, noises)
             face = clip.get('face', plan.get('face'))
@@ -649,7 +653,7 @@ def make_command(args):
             when = '+'.join(f'between(t,{a:.3f},{b:.3f})' for a, b in quiet) or '0'
             graph = (f"{hide(covers, *size(video, start, tidy + 'null'), tidy) if blurs else f'[0:v:0]{tidy}null[safe];'}{arranged(clip.get('crop', 'middle'), face)}[tall]fps={FPS},setsar=1[base];{layers(pictures, 1, face)}"
                      f"[seen]ass=clip.ass:fontsdir=.,format=yuv420p[v];"
-                     f"[0:a:0]aresample=48000,aformat=channel_layouts=stereo,volume=0:enable='{when}'[talk];"
+                     f"{'[0:a:0]' if sound else 'anullsrc=r=48000,'}aresample=48000,aformat=channel_layouts=stereo,volume=0:enable='{when}'[talk];"
                      f"sine=f=1000:r=48000:d={long:.3f},aformat=channel_layouts=stereo,volume=0.4,"
                      f"volume=0:enable='not({when})'[beep];[talk][beep]amix=inputs=2:duration=first:normalize=0[voice];"
                      + noise_filters(noises, 1 + len(pictures), long))
