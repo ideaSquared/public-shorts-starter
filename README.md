@@ -73,9 +73,9 @@ The first time takes longest: it asks to install a free helper, and downloads ab
 | A moving graphic | "Draw a scoreboard that counts up to 12" |
 | A sound | "Play a record scratch after 'I can drive'" |
 | Different subtitles | "Make the subtitles blue" |
+| Something fixed | "It says bridge lock, but I said bridge look" |
 | A ready-made style | "Make it in the rant style". See [Styles](#styles) |
 | Your own style | "Big white words in the middle, one at a time, no sounds" |
-| Something fixed | "It says bridge lock, but I said bridge look" |
 
 Swearing is bleeped, and starred in the subtitles.
 
