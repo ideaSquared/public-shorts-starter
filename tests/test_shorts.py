@@ -128,7 +128,7 @@ class Phones(unittest.TestCase):
             self.assertIn('tonemap', shorts.colours(phone))
             shorts.run('-i', phone, '-frames:v', 1, '-vf', shorts.colours(phone) + 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', Path(temp) / 'dot')
             red, green, blue = (Path(temp) / 'dot').read_bytes()
-            self.assertTrue(red > green + 30 > blue + 40, (red, green, blue))
+            self.assertTrue(red > 1.3 * green > 1.3 * 1.3 * blue, (red, green, blue))      # it was 192, 128, 96
 
 
 class Extras(unittest.TestCase):
