@@ -15,7 +15,7 @@ Run everything from the folder that has `shorts.py`. Their video is only read, n
 3. **The words.** `uv run shorts.py words "<video>"`, in the background. It can take as long as the video itself on an old computer, so say so. Then read all of `words.txt`.
 4. **They pick.** Choose about 15 moments by what is said, not by how loud it is: they prove the point, argue with it, or are funny to somebody who was not there.
    Show a numbered list: the time, the words, why it is good. Then STOP and wait for their numbers.
-5. **Look.** `uv run shorts.py look "<video>" <seconds>` for each pick, and look at the pictures. Choose the crop, so that what matters is in the tall picture.
+5. **Look.** `uv run shorts.py look "<video>" <seconds>` for each pick, and look at the pictures. Choose the crop, so that what matters is in the tall picture. If there is a facecam, see below.
    Watch for names, addresses, messages and faces that should not be seen. Say what you see, and blur it (below) or leave that clip out.
 6. **The plan.** Write `plan.json` in the video's folder in `shorts/`, as below.
 7. **Make it.** `uv run shorts.py make shorts/<name>/plan.json`. Read the subtitles that it prints. If a line makes no sense, ask what was said. Do not guess.
@@ -45,14 +45,29 @@ Each lands on the word that it is about, and shows something that the video does
 Look at every drawing before you use it. Afterwards run `look` on `short.mp4` at those seconds, and see that nothing covers a face or the subtitles.
 Do not take a picture or a sound from the internet unless they are allowed to use it. A number or a fact on screen has to be true: ask where it is from.
 
+## Facecam
+
+If their face is in a corner of a game or a screen, offer to put it on top, with the rest below. It suits most gaming Shorts.
+
+1. `uv run shorts.py look "<video>" <seconds> --grid` draws lines 10 percent apart. Read the box of the camera off it: left, top, width, height.
+   Take the inside of its border. Check it at a few seconds, because some people move their camera.
+2. `"face": [2.5, 72.5, 25, 25]`, beside `clips`, is for every clip. `"face": null` in a clip shows that one without it.
+3. Choose a `crop` that leaves the small camera out of the part below. Graphics move down by themselves, off the face.
+
+It only works when the face is in the video itself, not in a file of its own.
+
 ## Blur
 
 For a name, a message, an address, a number plate or a stranger's face.
 
-1. `uv run shorts.py look "<video>" <seconds> --grid` draws lines 10 percent apart. Read the box off it: left, top, width, height.
-2. `"blur": [{"box": [70, 5, 25, 10], "from": 816, "to": 820}]`, in the clip. Without `from` and `to` it stays all through. Beside `clips`, it is in every clip: for a chat window that is always there.
-3. The box does **not** follow what moves. Make it big enough, or use a few boxes one after another. If that does not work, leave the clip out.
-4. Look at `short.mp4` for every half second that something is blurred. Tell them to check too: one frame is enough for somebody to read a name.
+1. `look` with `--grid`, as for the facecam, at the second where the blur starts. Read the box off it, close around the thing.
+2. `"blur": [{"box": [70, 5, 25, 10], "from": 816, "to": 820}]`, in the clip. It **follows** what is in the box.
+   The box has to be right at `from`. Without `from`, measure it at the `from` of the clip. Without `to`, it goes on to the end.
+3. Something that stays in the same place on the screen, such as a chat window or a name in the corner: add `"follow": false`.
+   Put it beside `clips` to have it in every clip. There it never follows.
+4. If `make` warns that it lost something, look at that second. If it can still be seen, or comes back, add another blur from there.
+5. Look at `short.mp4` for every half second that something is blurred. It can also follow the wrong thing without a warning.
+   Tell them to check too: one picture is enough for somebody to read a name. If it does not hold, leave the clip out.
 
 ## Never
 
@@ -70,7 +85,8 @@ For a name, a message, an address, a number plate or a stranger's face.
 | `clips` | In the order they play. `from` and `to` are seconds of the video. A cut inside a word moves to the edge of the word |
 | `crop`, in a clip | `middle` (the usual), `left`, `right`, a number from 0 (left) to 100 (right), or `whole` for the whole picture with a soft background |
 | `show`, in a clip | Graphics and sounds, as above. `at` is a second of the video, like `from`. `for` is how many seconds: 2 if left out. `place` of a picture: `top`, `middle`, or `full` for the whole screen. `move`: `pop` (the usual), `slide`, `drop`, `shake` or `still`. `sound`, and `volume` from 0 to 100: 50 if left out |
-| `blur` | What to hide, as above. In a clip, or beside `clips` for all of them |
+| `face` | Where the facecam is, as above, to put it on top. Beside `clips`, or in one clip |
+| `blur` | What to hide, as above. In a clip it follows, and beside `clips` it stays put |
 | `fix` | Words that were heard wrong: `{"bridge lock": "bridge look"}`. `""` leaves them out. For the whole video, or in one clip |
 | `colour` | Of the subtitles: `yellow`, `white`, `blue`, `green`, `pink` or `orange` |
 | `bleep` | `false` leaves swearing in the sound. The subtitles are starred either way |
