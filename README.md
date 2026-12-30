@@ -9,7 +9,7 @@ It works with gaming sessions, podcasts, streams, or you talking to your phone.
 | | You need | It does |
 |---|---|---|
 | **1. Just the recipe** | Any chatbot, and any editing app | Finds the good moments. You cut them |
-| **2. The whole thing** | [Claude Code](https://code.claude.com/docs/en/quickstart), which needs a paid plan | Finds them, cuts them, adds the subtitles |
+| **2. The whole thing** | [Claude Code](https://code.claude.com/docs/en/quickstart), which needs a paid plan | Finds them, cuts them, adds the subtitles, and graphics if you ask |
 | **3. No AI chat at all** | To be fine with typing commands | You choose the moments, it does the rest. Free |
 
 ### 1. Just the recipe
@@ -26,7 +26,13 @@ It works with gaming sessions, podcasts, streams, or you talking to your phone.
 
 > Make a Short from "C:/Users/me/Videos/my video.mp4". My point is that this game is boring.
 
-It asks before it installs anything, and shows you a list of moments to pick from.
+It asks before it installs anything, and shows you a list of moments to pick from. Then ask for changes in your own words:
+
+> Put a big NOPE on screen when I say "every raid's the same".
+
+> Show C:/Users/me/Pictures/cat.jpg when I mention the cat.
+
+> Draw a scoreboard that says ME 0, SLUGS 1.
 
 ### 3. No AI chat at all
 

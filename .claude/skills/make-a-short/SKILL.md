@@ -29,6 +29,20 @@ Run everything from the folder that has `shorts.py`. Their video is only read, n
 - The clips can go in a new order, but never so that somebody seems to say something that they did not mean.
 - A word that insults a group of people is cut out, not bleeped.
 
+## Graphics
+
+Offer them after the first version, or when they ask: "put a big NOPE there", "show my cat when I say cat". One or two in a Short.
+Each lands on the word that it is about, and shows something that the video does not.
+
+- **Big words**: `{"at": 819.2, "words": "NOPE"}`. One to three words, and not the same ones as the subtitle.
+- **A picture that they have**: `{"at": 819.2, "picture": "C:/.../cat.jpg", "place": "top"}`
+- **A drawing** (an arrow, a score, a chart, a sticker): draw it yourself as a .png with a see-through background, 1000 pixels wide or more.
+  Write a small script beside the plan, and run it with `uv run --no-project --with pillow python <script>`. `font/luckiest-guy.ttf` matches the subtitles.
+  Look at the drawing before you use it.
+
+Afterwards run `look` on `short.mp4` at those seconds, and see that nothing covers a face or the subtitles.
+Do not take a picture from the internet unless they are allowed to use it. A number or a fact on screen has to be true: ask where it is from.
+
 ## Never
 
 - Write their opinion for them, or make a voice that sounds like them.
@@ -44,6 +58,7 @@ Run everything from the folder that has `shorts.py`. Their video is only read, n
 | `video` | The full path. On Windows, write it with `/` |
 | `clips` | In the order they play. `from` and `to` are seconds of the video. A cut inside a word moves to the edge of the word |
 | `crop`, in a clip | `middle` (the usual), `left`, `right`, a number from 0 (left) to 100 (right), or `whole` for the whole picture with a soft background |
+| `show`, in a clip | Graphics, as above. `at` is a second of the video, like `from`. `for` is how many seconds: 2 if left out. `place` of a picture: `top`, `middle`, or `full` for the whole screen |
 | `fix` | Words that were heard wrong: `{"bridge lock": "bridge look"}`. `""` leaves them out. For the whole video, or in one clip |
 | `colour` | Of the subtitles: `yellow`, `white`, `blue`, `green`, `pink` or `orange` |
 | `bleep` | `false` leaves swearing in the sound. The subtitles are starred either way |

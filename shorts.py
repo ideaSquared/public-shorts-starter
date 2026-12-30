@@ -28,6 +28,12 @@ SWEAR = re.compile(r"^(mother|bull|horse|dip|dumb|jack|god)?-?(fuck|shit|cunt|bi
                    r"|bellend|slut|whore)|^(ass|asses|dick|dicks|cock|cocks|prick|pricks|knobhead|tits)$", re.I)
 
 
+# Where a picture goes: how big it is made, and where it is put. Clear of the subtitles and of the buttons in the apps
+PLACES = {'top': ('scale=860:560:force_original_aspect_ratio=decrease', '(W-w)/2:230'),
+          'middle': ('scale=900:760:force_original_aspect_ratio=decrease', '(W-w)/2:(1220-h)/2+60'),
+          'full': (f'scale={WIDE}:{TALL}:force_original_aspect_ratio=increase,crop={WIDE}:{TALL}', '0:0')}
+
+
 class Problem(Exception):
     """Something the person can put right. Shown without a traceback."""
 
@@ -144,25 +150,64 @@ def framing(crop):
     return f'scale={WIDE}:{TALL}:force_original_aspect_ratio=increase,crop={WIDE}:{TALL}:(iw-ow)*{place / 100}:(ih-oh)/2'
 
 
+def graphics(clip, start, end, number):
+    """What to show on top of a clip: ([[start, end, words]], [[start, end, picture, place]]), timed from the start of the clip."""
+    big, pictures = [], []
+    for item in clip.get('show', []):
+        at, seconds = item.get('at'), item.get('for', 2)
+        if not isinstance(at, (int, float)) or not start - 0.5 <= at < end:
+            raise Problem(f'Clip {number}: "at" in "show" is a second of the video, between {start:.1f} and {end:.1f}')
+        if not isinstance(seconds, (int, float)) or seconds <= 0 or bool(item.get('words')) == bool(item.get('picture')):
+            raise Problem(f'Clip {number}: each "show" needs "at", and "words" or "picture" (not both). "for" is how many seconds')
+        begin = max(0, at - start)
+        finish = min(begin + seconds, end - start)
+        if item.get('words'):
+            big.append([begin, finish, item['words']])
+            continue
+        picture, place = find(item['picture']), item.get('place', 'top')
+        if picture.suffix.lower() not in ('.png', '.jpg', '.jpeg'):
+            raise Problem(f'A picture has to be a .png or a .jpg: {picture}')
+        if place not in PLACES:
+            raise Problem(f'"place" has to be one of {", ".join(PLACES)}, not {place!r}')
+        pictures.append([begin, finish, picture, place])
+    return big, pictures
+
+
+def layers(pictures, first):
+    """The filters that put pictures on [base], and end in [seen]. first is the number of the first picture among the inputs."""
+    chain, under = '', 'base'
+    for i, (start, end, _, place) in enumerate(pictures):
+        size, spot = PLACES[place]
+        chain += (f"[{first + i}:v]{size},format=rgba[pic{i}];"
+                  f"[{under}][pic{i}]overlay={spot}:enable='between(t,{start:.3f},{end:.3f})'[on{i}];")
+        under = f'on{i}'
+    return f'{chain}[{under}]null[seen];'
+
+
 def clock(seconds):
     hundredths = max(0, round(seconds * 100))
     return f'{hundredths // 360000}:{hundredths // 6000 % 60:02}:{hundredths // 100 % 60:02}.{hundredths % 100:02}'
 
 
-def styled(lines, colour):
-    """The subtitles as an .ass file."""
+def styled(lines, colour, big=()):
+    """The subtitles, and any big words, as an .ass file."""
     if colour not in COLOURS:
         raise Problem(f'"colour" has to be one of {", ".join(COLOURS)}, not {colour!r}')
     red, green, blue = (COLOURS[colour][i:i + 2] for i in (0, 2, 4))
     top = ['[Script Info]', 'ScriptType: v4.00+', f'PlayResX: {WIDE}', f'PlayResY: {TALL}', 'WrapStyle: 0', 'ScaledBorderAndShadow: yes', '',
            '[V4+ Styles]', 'Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, '
            'Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-           f'Style: Say,Luckiest Guy,100,&H00{blue}{green}{red},&H00101010,&H80000000,0,1,9,3,2,60,60,620,1', '',
+           f'Style: Say,Luckiest Guy,100,&H00{blue}{green}{red},&H00101010,&H80000000,0,1,9,3,2,60,60,620,1',
+           'Style: Big,Luckiest Guy,150,&H00FFFFFF,&H00101010,&H80000000,0,1,12,5,8,60,60,260,1', '',
            '[Events]', 'Format: Layer, Start, End, Style, Text']
     for start, end, text in lines:
         text = re.sub(r'[{}\\\r\n]', '', ' '.join(star(w) for w in text.split())).upper()
         size = '' if len(text) <= LETTERS + 2 else r'{\fs%d}' % max(56, 100 * (LETTERS + 2) // len(text))
         top.append(f'Dialogue: 0,{clock(start)},{clock(end)},Say,{size}{text}')
+    for start, end, text in big:
+        text = re.sub(r'[{}\\\r\n]', '', ' '.join(star(w) for w in text.split())).upper()
+        pop = r'{\fad(60,80)\fscx70\fscy70\t(0,120,\fscx100\fscy100)}'
+        top.append(f'Dialogue: 1,{clock(start)},{clock(end)},Big,{pop}{text}')
     return '\n'.join(top) + '\n'
 
 
@@ -279,18 +324,23 @@ def make_command(args):
             here = [[a - start, b - start, w] for a, b, w in every if start <= (a + b) / 2 <= end]
             quiet = bleeps(here) if plan.get('bleep', True) else []
             lines = subtitles(correct(here, {**plan.get('fix', {}), **clip.get('fix', {})}))
-            (temp / 'clip.ass').write_text(styled(lines, plan.get('colour', 'yellow')), encoding='utf-8')
+            big, pictures = graphics(clip, start, end, number)
+            (temp / 'clip.ass').write_text(styled(lines, plan.get('colour', 'yellow'), big), encoding='utf-8')
             print(f'\nClip {number}: {start:.1f} to {end:.1f}', flush=True)
             for a, _, text in lines:
                 print(f'  {total + a:5.1f}  {" ".join(star(w) for w in text.split())}')
+            for a, _, what, *_ in sorted(big + pictures, key=lambda one: one[0]):
+                print(f'  {total + a:5.1f}  [on screen: {what.name if isinstance(what, Path) else what}]')
             when = '+'.join(f'between(t,{a:.3f},{b:.3f})' for a, b in quiet) or '0'
-            graph = (f"[0:v:0]{framing(clip.get('crop', 'middle'))},fps={FPS},setsar=1,ass=clip.ass:fontsdir=.,format=yuv420p[v];"
+            graph = (f"[0:v:0]{framing(clip.get('crop', 'middle'))},fps={FPS},setsar=1[base];{layers(pictures, 1)}"
+                     f"[seen]ass=clip.ass:fontsdir=.,format=yuv420p[v];"
                      f"[0:a:0]aresample=48000,aformat=channel_layouts=stereo,volume=0:enable='{when}'[talk];"
                      f"sine=f=1000:r=48000:d={end - start:.3f},aformat=channel_layouts=stereo,volume=0.4,"
                      f"volume=0:enable='not({when})'[beep];[talk][beep]amix=inputs=2:duration=first:normalize=0[a]")
             part = f'{number}.mkv'
-            run('-ss', f'{start:.3f}', '-t', f'{end - start:.3f}', '-i', video, '-filter_complex', graph, '-map', '[v]', '-map', '[a]',
-                '-c:v', 'libx264', '-preset', 'veryfast', '-crf', 19, '-c:a', 'pcm_s16le', part, cwd=temp)
+            stills = [arg for p in pictures for arg in ('-loop', 1, '-framerate', FPS, '-t', f'{end - start:.3f}', '-i', p[2])]
+            run('-ss', f'{start:.3f}', '-t', f'{end - start:.3f}', '-i', video, *stills, '-filter_complex', graph, '-map', '[v]', '-map', '[a]',
+                '-t', f'{end - start:.3f}', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', 19, '-c:a', 'pcm_s16le', part, cwd=temp)
             parts.append(part)
             total, beeped = total + end - start, beeped + len(quiet)
         (temp / 'parts.txt').write_text(''.join(f"file '{p}'\n" for p in parts), encoding='utf-8')
