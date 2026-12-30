@@ -10,6 +10,7 @@
     uv run shorts.py make shorts/my-video/plan.json    make the Short
 """
 import argparse
+import functools
 import json
 import re
 import shutil
@@ -24,7 +25,8 @@ FONT = HERE / 'font' / 'luckiest-guy.ttf'
 WIDE, TALL, FPS = 1080, 1920, 30
 FACE = 640        # how tall the face is, when it goes above the rest
 LETTERS = 16      # the most letters in one subtitle at full size
-COLOURS = {'yellow': 'FFC83C', 'white': 'FFFFFF', 'blue': '5ABEFF', 'green': '82E15A', 'pink': 'FF82CD', 'orange': 'FFA03C'}
+COLOURS = {'yellow': 'FFC83C', 'white': 'FFFFFF', 'blue': '5ABEFF', 'green': '82E15A', 'pink': 'FF82CD', 'orange': 'FFA03C',
+           'black': '101010'}
 SWEAR = re.compile(r"^(mother|bull|horse|dip|dumb|jack|god)?-?(fuck|shit|cunt|bitch|bastard|wank|twat|bollock|arse|asshole|piss|dickhead"
                    r"|bellend|slut|whore)|^(ass|asses|dick|dicks|cock|cocks|prick|pricks|knobhead|tits)$", re.I)
 
@@ -36,6 +38,14 @@ PLACES = {'top': ('scale=860:560:force_original_aspect_ratio=decrease', '(W-w)/2
 MOVES = ('pop', 'slide', 'drop', 'shake', 'still')
 PICTURES = ('.png', '.jpg', '.jpeg', '.gif', '.apng')
 SOUNDS = HERE / 'sounds'
+STYLES = HERE / 'styles'
+# The fonts for subtitles: the name in the font, its file, and how wide its letters are next to the first one
+FONTS = {'chunky': ('Luckiest Guy', FONT.name, 1), 'plain': ('Poppins Bold', 'poppins-bold.ttf', 0.8), 'tall': ('Anton', 'anton.ttf', 0.6)}
+# How the subtitles and the picture look when there is no style. A style, or the plan itself, can change any of these
+PLAIN = {'font': 'chunky', 'colour': 'yellow', 'outline': 'black', 'thickness': 9, 'box': False, 'size': 100, 'place': 'low', 'words': None,
+         'crop': 'middle'}
+# Where a picture goes under a face, when the subtitles are in the middle of the screen
+UNDER = ('scale=860:380:force_original_aspect_ratio=decrease', '(W-w)/2', '1310-h/2')
 
 
 class Problem(Exception):
@@ -78,12 +88,13 @@ def correct(words, fix):
     return words
 
 
-def subtitles(words):
+def subtitles(words, most=None):
     """[[start, end, text]]: a few words at a time, with a new one at a pause or at the end of a sentence."""
     groups = []
     for start, end, word in words:
         last = groups[-1] if groups else None
-        if (last and start - last[1] < 0.6 and len(last[2]) + 1 + len(word) <= LETTERS and not re.search(r'[.?!,]$', last[2])):
+        if (last and start - last[1] < 0.6 and len(last[2]) + 1 + len(word) <= LETTERS and not re.search(r'[.?!,]$', last[2])
+                and (not most or len(f'{last[2]} {word}'.split()) <= most)):
             last[1], last[2] = end, f'{last[2]} {word}'
         else:
             groups.append([start, end, word])
@@ -217,8 +228,8 @@ def layers(pictures, first, face=None):
     """The filters that put pictures on [base], and end in [seen]. first is the number of the first picture among the inputs."""
     chain, under = '', 'base'
     for i, (start, end, picture, place, move) in enumerate(pictures):
-        size, x, y = PLACES[place]
-        if face and place != 'full':
+        size, x, y = UNDER if place == 'under' else PLACES[place]
+        if face and place not in ('full', 'under'):
             y = '925-h/2'       # between the face and the subtitles
         since = f'(t-{start:.3f})'
         if move == 'pop':
@@ -389,21 +400,54 @@ def clock(seconds):
     return f'{hundredths // 360000}:{hundredths // 6000 % 60:02}:{hundredths // 100 % 60:02}.{hundredths % 100:02}'
 
 
-def styled(lines, colour, big=(), face=None):
+def looked(plan):
+    """How this plan looks: the plain look, then its style on top, then what the plan says itself."""
+    look, name = dict(PLAIN), plan.get('style')
+    if name is not None:
+        names = sorted(path.stem for path in STYLES.glob('*.md'))
+        file = str(name).strip().lower().replace(' ', '-')
+        if file not in names:
+            raise Problem(f'There is no style called "{name}". There is: {", ".join(names)}')
+        # a style is words for the AI to follow, with one block of settings in it for this tool
+        block = re.search(r'^```json\s*$(.*?)^```', (STYLES / f'{file}.md').read_text(encoding='utf-8-sig'), re.M | re.S)
+        try:
+            settings = json.loads(block[1] if block else '')
+        except json.JSONDecodeError:
+            settings = None
+        if not isinstance(settings, dict) or set(settings) - set(PLAIN):
+            raise Problem(f'styles/{file}.md needs one ```json block, with only these settings: {", ".join(PLAIN)}')
+        look.update(settings)
+    look.update({key: plan[key] for key in PLAIN if key in plan})
+    for key, choices in (('font', FONTS), ('colour', COLOURS), ('outline', COLOURS), ('place', ('low', 'middle'))):
+        if look[key] not in tuple(choices):
+            raise Problem(f'"{key}" has to be one of {", ".join(choices)}, not {look[key]!r}')
+    for key, least, most in (('size', 60, 300), ('thickness', 0, 20), ('words', 1, 8)):
+        number = look[key]
+        if not (key == 'words' and number is None) and (not isinstance(number, int) or isinstance(number, bool) or not least <= number <= most):
+            raise Problem(f'"{key}" has to be a whole number from {least} to {most}, not {number!r}')
+    framing(look['crop'])
+    return look
+
+
+def styled(lines, colour, big=(), face=None, look=PLAIN):
     """The subtitles, and any big words, as an .ass file."""
     if colour not in COLOURS:
         raise Problem(f'"colour" has to be one of {", ".join(COLOURS)}, not {colour!r}')
     y = FACE + 60 if face else 260      # big words stay off the face
-    red, green, blue = (COLOURS[colour][i:i + 2] for i in (0, 2, 4))
+    text_colour, edge = ('&H00' + ''.join(COLOURS[name][i:i + 2] for i in (4, 2, 0)) for name in (colour, look['outline']))
+    font, _, wider = FONTS[look['font']]
+    most, room = look['size'], round((LETTERS + 2) * 100 / (look['size'] * wider))      # how many letters fit at full size
+    box, shadow = (3, 0) if look['box'] else (1, 3)
+    align = 5 if look['place'] == 'middle' else 2
     top = ['[Script Info]', 'ScriptType: v4.00+', f'PlayResX: {WIDE}', f'PlayResY: {TALL}', 'WrapStyle: 0', 'ScaledBorderAndShadow: yes', '',
            '[V4+ Styles]', 'Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, '
            'Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-           f'Style: Say,Luckiest Guy,100,&H00{blue}{green}{red},&H00101010,&H80000000,0,1,9,3,2,60,60,620,1',
-           f'Style: Big,Luckiest Guy,150,&H00FFFFFF,&H00101010,&H80000000,0,1,12,5,8,60,60,{y},1', '',
+           f'Style: Say,{font},{most},{text_colour},{edge},&H80000000,0,{box},{look["thickness"]},{shadow},{align},60,60,620,1',
+           f'Style: Big,{font},{round(150 / wider ** 0.7)},&H00FFFFFF,&H00101010,&H80000000,0,1,12,5,8,60,60,{y},1', '',
            '[Events]', 'Format: Layer, Start, End, Style, Text']
     for start, end, text in lines:
         text = re.sub(r'[{}\\\r\n]', '', ' '.join(star(w) for w in text.split())).upper()
-        size = '' if len(text) <= LETTERS + 2 else r'{\fs%d}' % max(56, 100 * (LETTERS + 2) // len(text))
+        size = '' if len(text) <= room else r'{\fs%d}' % max(56, most * room // len(text))
         top.append(f'Dialogue: 0,{clock(start)},{clock(end)},Say,{size}{text}')
     for start, end, text, move in big:
         text = re.sub(r'[{}\\\r\n]', '', ' '.join(star(w) for w in text.split())).upper()
@@ -511,6 +555,10 @@ def read_plan(path):
 def make_command(args):
     path = Path(args.plan).resolve()
     plan = read_plan(path)
+    look = looked(plan)
+    plan['colour'] = look['colour']
+    # styled(), with the font, size and place of this plan's style
+    styled = functools.partial(globals()['styled'], look=look)
     video = find(plan['video'], path.parent)
     length, sound = about(video)
     if not sound:
@@ -525,16 +573,21 @@ def make_command(args):
     target = path.with_name('short.mp4')
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
-        shutil.copy(FONT, temp / FONT.name)
+        shutil.copy(FONT.parent / FONTS[look['font']][1], temp)
         for number, clip in enumerate(plan['clips'], 1):
             if clip['to'] > length + 0.5:
                 raise Problem(f'Clip {number} ends at {clip["to"]:g}, but the video is only {length:.0f} seconds long')
             start, end = snap(clip['from'], min(clip['to'], length), every)
             here = [[a - start, b - start, w] for a, b, w in every if start <= (a + b) / 2 <= end]
             quiet = bleeps(here) if plan.get('bleep', True) else []
-            lines = subtitles(correct(here, {**plan.get('fix', {}), **clip.get('fix', {})}))
+            lines = subtitles(correct(here, {**plan.get('fix', {}), **clip.get('fix', {})}), look['words'])
             big, pictures, noises = graphics(clip, start, end, number, path.parent)
             face = clip.get('face', plan.get('face'))
+            clip.setdefault('crop', look['crop'])
+            if look['place'] == 'middle':       # pictures keep out of the way of subtitles in the middle
+                for picture in pictures:
+                    if picture[3] != 'full':
+                        picture[3] = 'under' if face else 'top'
             long = end - start
             # one for the whole video is something that stays put, such as a chat window. One in a clip follows what is in it
             blurs = [(blur, False) for blur in plan.get('blur', [])] + [(blur, True) for blur in clip.get('blur', [])]

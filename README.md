@@ -73,9 +73,28 @@ The first time takes longest: it asks to install a free helper, and downloads ab
 | A moving graphic | "Draw a scoreboard that counts up to 12" |
 | A sound | "Play a record scratch after 'I can drive'" |
 | Different subtitles | "Make the subtitles blue" |
+| A ready-made style | "Make it in the rant style". See [Styles](#styles) |
+| Your own style | "Big white words in the middle, one at a time, no sounds" |
 | Something fixed | "It says bridge lock, but I said bridge look" |
 
 Swearing is bleeped, and starred in the subtitles.
+
+## Styles
+
+A style says how the words look and how the Short goes. Ask for one by name.
+
+![The same moment in five styles: gaming with facecam, podcast clip, story time, rant and top 3](examples/farm/styles.jpg)
+
+| Style | Good for |
+|---|---|
+| Gaming with facecam | Games, with your face on top |
+| Podcast clip | One good answer from a long talk |
+| Story time | Something that happened to you |
+| Rant | Something that annoys you |
+| Top 3 | Your three best moments, counted down |
+
+**Or make your own.** Say how you want it to look, or give your AI a Short that you made and say "make them like this".
+It saves the style and shows you a picture. Next time, ask for it by name. It copies the look and the pace only, not anybody's video or name.
 
 ## Before you post
 
@@ -95,4 +114,4 @@ Your video stays on your computer, and it is never changed. The AI that you use 
 
 This is shared as it is. I use my own bigger version, and I cannot promise to answer questions or fix things. You are welcome to copy it and change it.
 
-[MIT licence](LICENSE): do what you like with it, and keep the notice. The font is Luckiest Guy, under the [Apache licence](font/LICENSE.txt). The [sounds](sounds/README.md) are free for anything. The footage in `examples` is only for trying this out.
+[MIT licence](LICENSE): do what you like with it, and keep the notice. The fonts are Luckiest Guy, under the [Apache licence](font/LICENSE.txt), and [Anton](font/anton-OFL.txt) and [Poppins](font/poppins-OFL.txt), under the Open Font Licence. The [sounds](sounds/README.md) are free for anything. The footage in `examples` is only for trying this out.
