@@ -224,6 +224,14 @@ class Extras(unittest.TestCase):
             self.assertLess(max(covered) - min(covered), 30)
             self.assertLess(max(face) - min(face), 60)
 
+    def test_sounds_stay_under_the_voice_however_quiet_it_is(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
+            for voice in (0.8, 0.05):
+                show = {'at': 1.5, 'sound': 'fail', 'volume': 100}
+                short = self.make(temp, {'show': [show]}, f"sine=f=220:r=48000,volume='if(lt(t,1.4),{voice},0)':eval=frame")
+                talking, effect = shorts.loudness('-t', 1.2, '-i', short)[1], shorts.loudness('-ss', 1.5, '-i', short)[1]
+                self.assertTrue(3 < talking - effect < 12, (voice, talking, effect))
+
     def test_a_sound_is_heard_when_it_should_be(self):
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
             short = self.make(temp, {'show': [{'at': 1.5, 'sound': 'ding'}]})

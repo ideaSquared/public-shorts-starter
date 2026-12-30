@@ -40,6 +40,7 @@ Each lands on the word that it is about, and shows something that the video does
   Write a small script beside the plan, and run it with `uv run --no-project --with pillow python <script>`. `font/luckiest-guy.ttf` matches the subtitles.
 - **A drawing that moves** (a number counting up, a bar filling): the same, but save about 30 pictures as one `.apng`. `examples/farm/draw.py` shows how.
 - **A sound by itself**: `{"at": 819.2, "sound": "record-scratch", "volume": 40}`. The sounds are in `sounds/`, and a file of their own works too.
+  It is set from how loud the talking is: 12 dB under it at 50, which is the usual, and 6 dB under at 100.
   Put it just after a word, not on top of it.
 
 Look at every drawing before you use it. Afterwards run `look` on `short.mp4` at those seconds, and see that nothing covers a face or the subtitles.

@@ -11,6 +11,7 @@
 """
 import argparse
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -401,11 +402,24 @@ def hide(number, wide, tall, start=''):
             f"[{number}:v]{count},format=gray,scale={wide}:{tall}[white];[big][white]alphamerge[over];[keep][over]overlay=eof_action=repeat[safe];")
 
 
+def loudness(*source, cwd=None):
+    """How loud a sound is, in LUFS: (all of it, its loudest moment). -70 is silence."""
+    said = subprocess.run([ffmpeg(), '-nostdin', '-hide_banner', '-nostats', *map(str, source), '-map', '0:a:0', '-af', 'apad=pad_dur=0.5,ebur128',
+                           '-f', 'null', '-'], cwd=cwd, capture_output=True, text=True, encoding='utf-8', errors='replace').stderr
+    every, moments = re.findall(r'\bI:\s*(-?[\d.]+) LUFS', said), re.findall(r'\bM:\s*(-?[\d.]+)', said)
+    return max(-70, float(every[-1])) if every else -70, max([-70, *map(float, moments)])
+
+
+def under(voice, noises):
+    """The sounds, with how much to turn each one up or down, in dB. At volume 50 its loudest moment is 12 dB under the talking, and at 100 it is 6."""
+    return [[start, sound, voice - 12 + 20 * math.log10(volume / 50) - loudness('-i', sound)[1]] for start, sound, volume in noises if volume]
+
+
 def noise_filters(noises, first, length):
     """The filters that add sounds to [voice], and end in [a]."""
     chain, names = '', ''
-    for i, (start, _, volume) in enumerate(noises):
-        chain += (f'[{first + i}:a:0]aresample=48000,aformat=channel_layouts=stereo,volume={volume / 100:.2f},'
+    for i, (start, _, gain) in enumerate(noises):
+        chain += (f'[{first + i}:a:0]aresample=48000,aformat=channel_layouts=stereo,volume={gain:.1f}dB,'
                   f'adelay={round(start * 1000)}:all=1,atrim=end={length:.3f}[n{i}];')
         names += f'[n{i}]'
     return f'{chain}[voice]{names}amix=inputs={len(noises) + 1}:duration=first:normalize=0[a]'
@@ -550,6 +564,12 @@ def make_command(args):
         raise Problem(f'The video has changed since it was typed out. Run: uv run shorts.py words "{video}" --again')
     every, total, beeped, parts, warnings = saved['words'], 0, 0, [], []
     target, tidy = path.with_name('short.mp4'), colours(video)
+    voice = -24
+    if any(item.get('sound') for clip in plan['clips'] for item in clip.get('show', [])):
+        # how loud the talking is in all of the clips together, because the finished Short is turned up or down as a whole
+        heard = [(clip['to'] - clip['from'], loudness('-ss', clip['from'], '-t', clip['to'] - clip['from'], '-i', video)[0]) for clip in plan['clips']]
+        power = sum(long * 10 ** (loud / 10) for long, loud in heard) / sum(long for long, _ in heard)
+        voice = 10 * math.log10(power) if power > 1e-6 else voice
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
         shutil.copy(FONT, temp / FONT.name)
@@ -561,6 +581,7 @@ def make_command(args):
             quiet = bleeps(here) if plan.get('bleep', True) else []
             lines = subtitles(correct(here, {**plan.get('fix', {}), **clip.get('fix', {})}))
             big, pictures, noises = graphics(clip, start, end, number, path.parent)
+            noises = under(voice, noises)
             face = clip.get('face', plan.get('face'))
             long = end - start
             # one for the whole video is something that stays put, such as a chat window. One in a clip follows what is in it
@@ -592,10 +613,8 @@ def make_command(args):
             total, beeped = total + long, beeped + len(quiet)
         (temp / 'parts.txt').write_text(''.join(f"file '{p}'\n" for p in parts), encoding='utf-8')
         # -14 LUFS is about how loud most Shorts are
-        said = subprocess.run([ffmpeg(), '-nostdin', '-hide_banner', '-f', 'concat', '-i', 'parts.txt', '-map', '0:a', '-af', 'ebur128', '-f', 'null', '-'],
-                              cwd=temp, capture_output=True, text=True, encoding='utf-8', errors='replace').stderr
-        now = re.findall(r'I:\s+(-?[\d.]+) LUFS', said)
-        louder = min(20, -14 - float(now[-1])) if now and float(now[-1]) > -60 else 0      # silence stays silence
+        now = loudness('-f', 'concat', '-i', 'parts.txt', cwd=temp)[0]
+        louder = min(20, -14 - now) if now > -60 else 0      # silence stays silence
         run('-f', 'concat', '-i', 'parts.txt', '-c:v', 'copy', '-af', f'volume={louder:.1f}dB,alimiter=limit=0.8:level=false', '-ar', 48000, '-c:a', 'aac',
             '-b:a', '192k', '-map_metadata', -1, '-movflags', '+faststart', 'short.mp4', cwd=temp)
         shutil.copy(temp / 'short.mp4', target)
