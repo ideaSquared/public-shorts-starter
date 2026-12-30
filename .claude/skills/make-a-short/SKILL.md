@@ -1,0 +1,54 @@
+---
+name: make-a-short
+description: Turn a long video (gaming session, podcast, stream, phone recording) into a vertical Short with subtitles. Use when somebody says "make a Short", "clip this", "find the good bits", gives you a long video, or wants to change a Short made this way.
+---
+
+# Make a Short
+
+The person may never have used a terminal. Run the commands for them, say what is happening in plain words, and never ask them to edit a file.
+Run everything from the folder that has `shorts.py`. Their video is only read, never changed.
+
+## Steps
+
+1. **Ready?** Run `uv run shorts.py check`. If `uv` is missing, say what it is (a free tool that fetches the rest) and ask before you install it, with the command from https://docs.astral.sh/uv/getting-started/installation/
+2. **The point.** Ask what the Short should say, in one sentence: "This game is boring", "My cat hates me". Do not start without it. Also ask if anybody or anything has to stay out.
+3. **The words.** `uv run shorts.py words "<video>"`, in the background. It can take as long as the video itself on an old computer, so say so. Then read all of `words.txt`.
+4. **They pick.** Choose about 15 moments by what is said, not by how loud it is: they prove the point, argue with it, or are funny to somebody who was not there.
+   Show a numbered list: the time, the words, why it is good. Then STOP and wait for their numbers.
+5. **Look.** `uv run shorts.py look "<video>" <seconds>` for each pick, and look at the pictures. Choose the crop, so that what matters is in the tall picture.
+   Watch for names, addresses, messages and faces that should not be seen. Say what you see: this tool cannot blur, so leave that clip out.
+6. **The plan.** Write `plan.json` in the video's folder in `shorts/`, as below.
+7. **Make it.** `uv run shorts.py make shorts/<name>/plan.json`. Read the subtitles that it prints. If a line makes no sense, ask what was said. Do not guess.
+8. **Check.** Look at `look.jpg`. Then give them the full path of `short.mp4`, and ask them to watch it with the sound on.
+9. **Learn.** When they correct something that will matter next time, add one line to "What we have learned" below, and tell them.
+
+## What makes it good
+
+- One story, with a start, a middle and an end. Ten good moments are ten Shorts, not one.
+- 35 to 50 seconds. Open on somebody reacting, not on an introduction.
+- The clips can go in a new order, but never so that somebody seems to say something that they did not mean.
+- A word that insults a group of people is cut out, not bleeped.
+
+## Never
+
+- Write their opinion for them, or make a voice that sounds like them.
+- Post it, or upload the video anywhere.
+- Use somebody else's video without asking if they are allowed to.
+
+## plan.json
+
+`plan-example.json` is a whole one.
+
+| Key | What it is |
+|---|---|
+| `video` | The full path. On Windows, write it with `/` |
+| `clips` | In the order they play. `from` and `to` are seconds of the video. A cut inside a word moves to the edge of the word |
+| `crop`, in a clip | `middle` (the usual), `left`, `right`, a number from 0 (left) to 100 (right), or `whole` for the whole picture with a soft background |
+| `fix` | Words that were heard wrong: `{"bridge lock": "bridge look"}`. `""` leaves them out. For the whole video, or in one clip |
+| `colour` | Of the subtitles: `yellow`, `white`, `blue`, `green`, `pink` or `orange` |
+| `bleep` | `false` leaves swearing in the sound. The subtitles are starred either way |
+
+To bleep a swear, the tool has to have heard it. Tell them to listen for any that it missed.
+
+## What we have learned
+
