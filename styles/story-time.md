@@ -3,7 +3,7 @@
 One person telling something that happened, with the words in the middle of the screen.
 
 ```json
-{"font": "plain", "colour": "yellow", "thickness": 8, "size": 130, "place": "middle", "words": 4}
+{"font": "plain", "colour": "yellow", "thickness": 8, "size": 150, "place": "middle", "words": 4}
 ```
 
 ## For the AI

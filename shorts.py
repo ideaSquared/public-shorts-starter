@@ -10,7 +10,6 @@
     uv run shorts.py make shorts/my-video/plan.json    make the Short
 """
 import argparse
-import functools
 import json
 import math
 import re
@@ -597,9 +596,6 @@ def make_command(args):
     path = Path(args.plan).resolve()
     plan = read_plan(path)
     look = looked(plan)
-    plan['colour'] = look['colour']
-    # styled(), with the font, size and place of this plan's style
-    styled = functools.partial(globals()['styled'], look=look)
     video = find(plan['video'], path.parent)
     length, sound = about(video)
     if not sound:
@@ -643,7 +639,7 @@ def make_command(args):
             for second in mask(video, blurs, start, end, clip['from'], temp / 'mask.mkv') if blurs else []:
                 warnings.append(f'Clip {number}: the blur lost what it was following at {second:.1f} seconds of the long video, and stayed there. '
                                 f'It may only have left the picture, so look at that moment. If it can still be seen, add another blur with "from": {second:.1f}')
-            (temp / 'clip.ass').write_text(styled(lines, plan.get('colour', 'yellow'), big, face), encoding='utf-8')
+            (temp / 'clip.ass').write_text(styled(lines, look['colour'], big, face, look), encoding='utf-8')
             print(f'\nClip {number}: {start:.1f} to {end:.1f}', flush=True)
             for a, _, text in lines:
                 print(f'  {total + a:5.1f}  {" ".join(star(w) for w in text.split())}')

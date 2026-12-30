@@ -6,6 +6,8 @@ import array
 import contextlib
 import io
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -118,6 +120,17 @@ class Styles(unittest.TestCase):
     def test_a_few_words_at_a_time(self):
         words = [[n, n + 1, w] for n, w in enumerate('a b c d e'.split())]
         self.assertEqual([line[2] for line in shorts.subtitles(words, 2)], ['a b', 'c d', 'e'])
+
+    def test_every_font_is_the_one_that_is_drawn(self):
+        for name, (_, file, _) in shorts.FONTS.items():
+            with tempfile.TemporaryDirectory() as temp:
+                shutil.copy(shorts.FONT.parent / file, temp)      # if it is not found, another one is used, without saying so
+                (Path(temp) / 'a.ass').write_text(shorts.styled([[0, 1, 'Hi']], 'yellow', look={**shorts.PLAIN, 'font': name}), encoding='utf-8')
+                said = subprocess.run([shorts.ffmpeg(), '-v', 'verbose', '-f', 'lavfi', '-i', 'color=s=320x180:d=0.1', '-vf',
+                                       'ass=a.ass:fontsdir=.', '-f', 'null', '-'], cwd=temp, capture_output=True, text=True,
+                                      encoding='utf-8', errors='replace').stderr
+                picked = [line.lower() for line in said.splitlines() if 'fontselect:' in line]
+                self.assertTrue(picked and Path(file).stem.split('-')[0] in picked[0].split('->')[1].replace('luckiestguy', 'luckiest'), said[-2000:])
 
     def test_mistakes_in_styles_are_explained(self):
         with self.assertRaisesRegex(shorts.Problem, 'gaming-with-facecam, podcast-clip'):
