@@ -86,6 +86,7 @@ You do not need any of this, but it makes the next one easier.
 | A sound | "Play a record scratch after 'I can drive'" |
 | Different subtitles | "Make the subtitles blue" |
 | Effects on a Short you already made | "Add a boing and a big OW to this Short, at 5 seconds" |
+| A cover | "Make a cover for this Short". See [Covers](#covers) |
 | Something fixed | "It says bridge lock, but I said bridge look" |
 | A ready-made style | "Make it in the rant style". See [Styles](#styles) |
 | Your own style | "Big white words in the middle, one at a time, no sounds" |
@@ -108,6 +109,18 @@ A style says how the words look and how the Short goes. Ask for one by name.
 
 **Or make your own.** Say how you want it to look, or give your AI a Short that you made and say "make them like this".
 It saves the style and shows you a picture. Next time, ask for it by name. It copies the look and the pace only, not anybody's video or name.
+
+## Covers
+
+The cover, or thumbnail, is the picture that people see before they click. Your AI can make one from your own video, also if you made the video without this kit.
+
+![Three covers for a long video: a pig, a before and after, and a missing forklift licence. Then a tall one for a Short. Each is also shown as small as on a phone](examples/farm/covers.jpg)
+
+Type this, with your own video and title:
+
+> Make covers for "C:\Users\me\Videos\my video.mp4". The title is "I let my gran drive the forklift".
+
+For a long video you get three different ideas, because YouTube can test up to three and keep the best. For a Short you get one.
 
 ## Before you post
 

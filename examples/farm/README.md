@@ -7,6 +7,8 @@ A wide video goes in, and a Short comes out: [watch the finished one](finished.m
 | `farm.mp4` | The long video. It is only 29 seconds, so that you can try this quickly |
 | `plan.json` | Which moments to use, and what to add to them |
 | `draw.py` | Draws the two graphics: `licence.png`, which stays still, and `muck.apng`, which counts up |
+| `cover-1-kevin.json` and three more | Three covers for the long video, and a tall one for the Short |
+| `covers.jpg` | How those look, big and as small as on a phone |
 | `finished.mp4` | What came out, made smaller |
 
 What to look for:
@@ -30,6 +32,8 @@ uv run shorts.py make examples/farm/plan.json
 ```
 
 It makes `short.mp4` in this folder. Then change something in `plan.json`, such as `"OW"`, and run the second line again.
+
+For the covers: `uv run cover.py examples/farm/cover-*.json`
 
 Or ask Claude: *"Make the farm example, but blur the pig."*
 

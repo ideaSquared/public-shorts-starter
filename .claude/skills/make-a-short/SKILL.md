@@ -148,6 +148,7 @@ Give them these with the finished Short. They check, and they post it.
 - **Check first**: every name, face, address or message that can be seen, birthdays, home towns and phone numbers that are said, and who is in it that has not been asked.
 - **Facts**: list anything said or shown that could be wrong, such as a number, a date or a price. Open the source and read it. If nothing backs it up, say so. If it holds, offer to show where it is from while it is said, such as "Source: Ofcom, 2026".
 - **Listen on a phone speaker**, because that is how many people will hear it.
+- **A cover**: ask if they want one. If yes, follow `../make-a-cover/SKILL.md`.
 - **Words to post with it**, if they want them: a title, and a first line that does not repeat the Short. It must be true, and in their words, not an advert.
 - **Afterwards**, if they come back with how it did: how many watched to the end says more than the views. Write down what worked in "What we have learned".
 

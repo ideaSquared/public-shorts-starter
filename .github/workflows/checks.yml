@@ -21,5 +21,7 @@ jobs:
         run: pip install uv
       - name: Is everything ready, as on a new computer?
         run: uv run shorts.py check
+      - name: Can it make the covers of the example?
+        run: uv run cover.py "examples/farm/cover-*.json"
       - name: Tests
-        run: uv run --no-project --with imageio-ffmpeg --with opencv-python-headless python -m unittest discover -s tests -v
+        run: uv run --no-project --with imageio-ffmpeg --with opencv-python-headless --with pillow python -m unittest discover -s tests -v

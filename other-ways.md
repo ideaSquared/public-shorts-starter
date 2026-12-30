@@ -27,4 +27,6 @@ You choose the moments and write them in a small file. The tool makes the Short.
 For more Shorts from the same video, write more plans beside it. `plan-2.json` makes `short-2.mp4`, and nothing is replaced.
 To make all of those in one go: `uv run shorts.py make shorts/my-video/plan-*.json`
 
+For covers, write a small file for each, [as explained here](.claude/skills/make-a-cover/SKILL.md#the-plan). Then: `uv run cover.py shorts/my-video/cover-*.json`
+
 If you record with OBS: it listens to the first sound track, so make sure that everybody is on track 1.

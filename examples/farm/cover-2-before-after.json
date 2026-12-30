@@ -1,0 +1,8 @@
+{
+  "video": "farm.mp4",
+  "pictures": [{"at": 9, "box": [8, 5, 52, 88]}, {"at": 24.6, "box": [50, 20, 27, 52]}],
+  "words": [
+    {"text": "DAY 1", "box": [4, 5, 40, 24]},
+    {"text": "DAY 2", "box": [56, 5, 40, 24], "colour": "yellow"}
+  ]
+}

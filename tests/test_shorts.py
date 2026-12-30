@@ -1,4 +1,4 @@
-"""uv run --no-project --with imageio-ffmpeg --with opencv-python-headless python -m unittest discover -s tests
+"""uv run --no-project --with imageio-ffmpeg --with opencv-python-headless --with pillow python -m unittest discover -s tests
 
 No speech model is needed: the words are made up here.
 """

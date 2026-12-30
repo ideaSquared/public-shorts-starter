@@ -1,0 +1,5 @@
+{
+  "video": "farm.mp4",
+  "pictures": [{"at": 2.6, "box": [30, 25, 60, 60]}],
+  "words": [{"text": "MEET\nKEVIN", "box": [4, 10, 46, 62], "colour": "yellow"}]
+}

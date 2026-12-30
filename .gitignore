@@ -4,3 +4,4 @@ __pycache__/
 .claude/settings.local.json
 examples/**/short*.mp4
 examples/**/look*.jpg
+examples/**/cover-*.jpg
