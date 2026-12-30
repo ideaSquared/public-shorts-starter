@@ -57,6 +57,41 @@ Each lands on the word that it is about, and shows something that the video does
 Look at every drawing before you use it. Afterwards run `look` on `short.mp4` at those seconds, and see that nothing covers a face or the subtitles.
 Do not take a picture or a sound from the internet unless they are allowed to use it. A number or a fact on screen has to be true: ask where it is from.
 
+## Styles
+
+A style is one file in `styles/`. It has a block of settings that `make` follows, for how it looks, and notes for you, for how the Short goes.
+When they name one ("make it a rant"), read the whole file before you choose the moments, put `"style": "rant"` in the plan, and follow its notes.
+What they ask for wins over the style. With no style, do as this page says.
+
+**Their own style.** They describe it, or give you a finished Short of their own.
+
+- **Described** ("big white words in the middle, one at a time, no sounds"): turn each thing into a setting or a note. Ask only about what would change it.
+- **From a video file**: ask if they made it or may use it. Run `look` on a picture every second or two, and `words` on it for the pace
+  (`words.json` has the time of every word). Write down what you see: the layout, how long it is, how often it cuts, how many words at a time,
+  where they are, their colour and outline, and how graphics and sounds are used.
+  Take only that. Never their footage, logo, voice, catchphrase or name. Do not download anybody's video, not even from a link.
+- **"Like <a creator>"**: ask what they like about it, or describe the general features and check that you have it right.
+  Name the style after the features (`big-middle-words`), never after a person, a channel or a brand.
+
+Then save it as `styles/<name>.md`, in the same shape as the others, with a short name in small letters and hyphens. Show them one still
+(make a short plan with one clip, and show `look.jpg`), change what they want, and tell them the name to ask for next time.
+
+The settings in the block. Leave out what stays as usual. The same keys can go in a plan, and there they win.
+
+| Setting | What it can be | Usual |
+|---|---|---|
+| `font` | `chunky` (cartoon), `plain` (clean) or `tall` (narrow and heavy) | `chunky` |
+| `colour` | of the words: `yellow`, `white`, `blue`, `green`, `pink`, `orange` or `black` | `yellow` |
+| `outline` | a colour from the same list | `black` |
+| `thickness` | of the outline, 0 to 20 | 9 |
+| `box` | `true` puts the words on a box in the outline colour | `false` |
+| `size` | of the words, 60 to 300. A long line is made smaller to fit | 100 |
+| `place` | `low` or `middle` | `low` |
+| `words` | the most words at a time, 1 to 8 | as many as fit |
+| `crop` | for clips that do not say: `middle`, `left`, `right`, `whole` or 0 to 100 | `middle` |
+
+A font, a place or a colour that is not listed cannot be done. Say so, and use the nearest.
+
 ## Facecam
 
 If their face is in a corner of a game or a screen, offer to put it on top, with the rest below. It suits most gaming Shorts.
@@ -100,9 +135,10 @@ For a name, a message, an address, a number plate or a stranger's face.
 | `face` | Where the facecam is, as above, to put it on top. Beside `clips`, or in one clip |
 | `blur` | What to hide, as above. In a clip it follows, and beside `clips` it stays put |
 | `fix` | Words that were heard wrong: `{"bridge lock": "bridge look"}`. `""` leaves them out. For the whole video, or in one clip |
-| `colour` | Of the subtitles: `yellow`, `white`, `blue`, `green`, `pink` or `orange` |
+| `colour` | Of the subtitles: `yellow`, `white`, `blue`, `green`, `pink`, `orange` or `black` |
 | `subtitles` | `false` draws none, for a video that has them already or where nobody talks |
 | `bleep` | `false` leaves swearing in the sound. The subtitles are starred either way |
+| `style` | The name of a file in `styles/`, as above. Leave it out for the usual look. What the plan says wins over it |
 
 To bleep a swear, the tool has to have heard it. Tell them to listen for any that it missed.
 

@@ -6,6 +6,8 @@ import array
 import contextlib
 import io
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -81,6 +83,66 @@ class Plans(unittest.TestCase):
                 shorts.graphics(clip, clip['from'], clip['to'], number, path.parent)
                 for blur in clip.get('blur', []):
                     shorts.measured(blur['box'], 'A box')
+
+
+class Styles(unittest.TestCase):
+    LINES = [[0, 1, 'just three of'], [1, 2, 'them, supercalifragilistic']]
+
+    def ass(self, plan):
+        look = shorts.looked(plan)
+        return shorts.styled(self.LINES, look['colour'], [[0, 1, 'Nope', 'pop']], None, look)
+
+    def test_no_style_looks_as_it_always_has(self):
+        before = shorts.styled(self.LINES, 'yellow', [[0, 1, 'Nope', 'pop']])
+        self.assertEqual(self.ass({}), before)
+        self.assertIn('Style: Say,Luckiest Guy,100,&H003CC8FF,&H00101010,&H80000000,0,1,9,3,2,60,60,620,1\n', before)
+        self.assertIn('Style: Big,Luckiest Guy,150,&H00FFFFFF,&H00101010,&H80000000,0,1,12,5,8,60,60,260,1\n', before)
+        self.assertIn(r'{\fs69}THEM, SUPERCALIFRAGILISTIC', before)
+
+    def test_every_style_works_and_keeps_the_safe_parts(self):
+        names = [path.stem for path in shorts.STYLES.glob('*.md')]
+        self.assertGreaterEqual(len(names), 4)
+        for name in names:
+            look = shorts.looked({'style': name})
+            self.assertTrue((shorts.FONT.parent / shorts.FONTS[look['font']][1]).is_file(), name)
+            said = shorts.styled(shorts.subtitles([[0, 1, 'Oh'], [1, 2, r'{\b1}'], [2, 3, 'shit.']], look['words']), look['colour'], look=look)
+            self.assertNotIn(r'{\b1}', said, name)
+            self.assertIn('S**T', said, name)
+            self.assertNotIn('SHIT', said, name)
+            self.assertNotIn('S**T.', said, name)
+            self.assertIn(',60,60,620,1', said, name)      # clear of the buttons in the apps
+
+    def test_the_plan_wins_over_the_style(self):
+        self.assertEqual(shorts.looked({'style': 'Podcast clip'})['colour'], 'white')
+        look = shorts.looked({'style': 'podcast-clip', 'colour': 'pink', 'crop': 20})
+        self.assertEqual((look['colour'], look['crop'], look['font']), ('pink', 20, 'plain'))
+
+    def test_a_few_words_at_a_time(self):
+        words = [[n, n + 1, w] for n, w in enumerate('a b c d e'.split())]
+        self.assertEqual([line[2] for line in shorts.subtitles(words, 2)], ['a b', 'c d', 'e'])
+
+    def test_every_font_is_the_one_that_is_drawn(self):
+        for name, (_, file, _) in shorts.FONTS.items():
+            with tempfile.TemporaryDirectory() as temp:
+                shutil.copy(shorts.FONT.parent / file, temp)      # if it is not found, another one is used, without saying so
+                (Path(temp) / 'a.ass').write_text(shorts.styled([[0, 1, 'Hi']], 'yellow', look={**shorts.PLAIN, 'font': name}), encoding='utf-8')
+                said = subprocess.run([shorts.ffmpeg(), '-v', 'verbose', '-f', 'lavfi', '-i', 'color=s=320x180:d=0.1', '-vf',
+                                       'ass=a.ass:fontsdir=.', '-f', 'null', '-'], cwd=temp, capture_output=True, text=True,
+                                      encoding='utf-8', errors='replace').stderr
+                picked = [line.lower() for line in said.splitlines() if 'fontselect:' in line]
+                self.assertTrue(picked and Path(file).stem.split('-')[0] in picked[0].split('->')[1].replace('luckiestguy', 'luckiest'), said[-2000:])
+
+    def test_mistakes_in_styles_are_explained(self):
+        with self.assertRaisesRegex(shorts.Problem, 'gaming-with-facecam, podcast-clip'):
+            shorts.looked({'style': '../README'})
+        for key, value in (('size', 900), ('words', 0), ('place', 'top'), ('font', 'comic'), ('outline', 'red')):
+            with self.assertRaisesRegex(shorts.Problem, key):
+                shorts.looked({key: value})
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'STYLES', Path(temp)):
+            for text in ('no settings', '```json\n{"color": "white"}\n```\n', '```json\n{"size": \n```\n'):
+                (Path(temp) / 'mine.md').write_text(text, encoding='utf-8')
+                with self.assertRaisesRegex(shorts.Problem, 'styles/mine.md'):
+                    shorts.looked({'style': 'mine'})
 
 
 class Making(unittest.TestCase):
@@ -223,6 +285,26 @@ class Extras(unittest.TestCase):
             covered, face = (self.pixels(short, 1.5, box) for box in ('700:400:190:725', '900:560:90:40'))
             self.assertLess(max(covered) - min(covered), 30)
             self.assertLess(max(face) - min(face), 60)
+
+    def test_a_style_puts_the_words_in_the_middle_and_pictures_above_them(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
+            picture = Path(temp) / 'grey.png'
+            shorts.run('-f', 'lavfi', '-i', 'color=gray:s=400x400', '-frames:v', 1, picture)
+            video = Path(temp) / 'black.mp4'
+            shorts.run('-f', 'lavfi', '-i', 'color=black:s=1280x720:r=30:d=2', '-f', 'lavfi', '-i', 'sine=f=220:d=2', '-shortest', video)
+            video = video.resolve()
+            out = shorts.folder(video)
+            (out / 'words.json').write_text(json.dumps({'video': shorts.stamp(video), 'model': 'small', 'words': [[0, 2, 'MMMM']]}), encoding='utf-8')
+            (out / 'plan.json').write_text(json.dumps({'video': str(video), 'style': 'rant', 'clips': [
+                {'from': 0, 'to': 2, 'show': [{'at': 0, 'picture': str(picture), 'place': 'middle', 'move': 'still'}]}]}), encoding='utf-8')
+            with contextlib.redirect_stdout(io.StringIO()):
+                shorts.main(['make', str(out / 'plan.json')])
+            words, between, above, below = (max(self.pixels(out / 'short.mp4', 1, box)) for box in
+                                            ('600:120:240:900', '600:30:240:805', '100:100:490:460', '600:200:240:1200'))
+            self.assertGreater(words, 235)      # white, as the style says: yellow is darker than this in grey
+            self.assertLess(between, 60)
+            self.assertTrue(80 < above < 180, above)
+            self.assertLess(below, 60)
 
     def test_sounds_stay_under_the_voice_however_quiet_it_is(self):
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
