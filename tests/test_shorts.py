@@ -2,6 +2,7 @@
 
 No speech model is needed: the words are made up here.
 """
+import array
 import contextlib
 import io
 import json
@@ -64,12 +65,17 @@ class Plans(unittest.TestCase):
         for show, says in (({'at': 50, 'words': 'Hi'}, 'between'), ({'at': 2}, 'words'), ({'at': 2, 'picture': 'none.png'}, 'no file')):
             with self.assertRaisesRegex(shorts.Problem, says):
                 shorts.graphics({'show': [show]}, 1, 5, 1)
+        with self.assertRaisesRegex(shorts.Problem, 'boing'):       # it says which sounds there are
+            shorts.graphics({'show': [{'at': 2, 'sound': 'bang'}]}, 1, 5, 1)
+        with self.assertRaisesRegex(shorts.Problem, 'percent'):
+            shorts.hide([{'box': [90, 0, 20, 10]}], 0, 5)
 
-    def test_the_example_is_a_good_plan(self):
-        plan = shorts.read_plan(shorts.HERE / 'plan-example.json')
-        for clip in plan['clips']:
-            shorts.framing(clip['crop'])
-            shorts.graphics(clip, clip['from'], clip['to'], 1)
+    def test_the_examples_are_good_plans(self):
+        for path in (shorts.HERE / 'plan-example.json', *shorts.HERE.glob('examples/*/plan.json')):
+            for number, clip in enumerate(shorts.read_plan(path)['clips'], 1):
+                shorts.framing(clip['crop'])
+                shorts.graphics(clip, clip['from'], clip['to'], number, path.parent)
+                shorts.hide(clip.get('blur', []), clip['from'], clip['to'])
 
 
 class Making(unittest.TestCase):
@@ -104,6 +110,57 @@ class Making(unittest.TestCase):
             self.assertIn('1 bleeped', said.getvalue())
             self.assertIn('Oh s**t', said.getvalue())
             self.assertTrue((out / 'look.jpg').exists())
+
+
+class Extras(unittest.TestCase):
+    """One picture with sharp black and white stripes, and one second of silence at a time"""
+
+    def make(self, temp, clip, sound='anullsrc=r=48000:cl=stereo'):
+        video = Path(temp) / 'stripes.mp4'
+        shorts.run('-f', 'lavfi', '-i', 'color=white:s=1280x720:r=30:d=3', '-f', 'lavfi', '-i', sound, '-vf',
+                   'drawgrid=w=8:h=720:t=4:c=black', '-t', 3, video)
+        video = video.resolve()
+        out = shorts.folder(video)
+        (out / 'words.json').write_text(json.dumps({'video': shorts.stamp(video), 'model': 'small', 'words': [[0, .2, 'hi']]}), encoding='utf-8')
+        (out / 'plan.json').write_text(json.dumps({'video': str(video), 'clips': [{'from': 0, 'to': 3, **clip}]}), encoding='utf-8')
+        with contextlib.redirect_stdout(io.StringIO()):
+            shorts.main(['make', str(out / 'plan.json')])
+        return out / 'short.mp4'
+
+    def pixels(self, short, second, box):
+        dots = short.with_name('dots')
+        shorts.run('-ss', second, '-i', short, '-frames:v', 1, '-vf', f'crop={box}', '-f', 'rawvideo', '-pix_fmt', 'gray', dots)
+        return dots.read_bytes()
+
+    def test_blur_hides_what_is_in_the_box_and_only_then(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
+            short = self.make(temp, {'blur': [{'box': [40, 40, 20, 20], 'from': 1, 'to': 2}]})
+            spread = {when: max(p) - min(p) for when in (0.5, 1.5, 2.5) for p in [self.pixels(short, when, '120:120:480:900')]}
+            self.assertGreater(spread[0.5], 150)
+            self.assertLess(spread[1.5], 40)
+            self.assertGreater(spread[2.5], 150)
+
+    def test_every_move_and_a_moving_picture(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
+            moving = Path(temp) / 'moving.apng'     # black for half a second, then grey
+            shorts.run('-f', 'lavfi', '-i', 'color=black:s=400x300:r=10:d=1', '-vf', "drawbox=c=gray:t=fill:enable='gte(t,0.5)'", '-f', 'apng', moving)
+            show = [{'at': 1, 'picture': 'moving.apng', 'for': 1.8, 'place': 'middle', 'move': 'still'}]
+            show = [{**show[0], 'picture': str(moving)}] + [{'at': 0.1, 'words': 'Hi', 'for': 0.5, 'move': move} for move in shorts.MOVES]
+            show += [{'at': 0.1, 'picture': str(moving), 'for': 0.5, 'move': move} for move in shorts.MOVES]
+            short = self.make(temp, {'show': show})
+            early, late = (sum(p) / len(p) for when in (1.2, 1.8) for p in [self.pixels(short, when, '100:100:490:730')])
+            self.assertLess(early, 40)
+            self.assertTrue(90 < late < 170, late)
+
+    def test_a_sound_is_heard_when_it_should_be(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
+            short = self.make(temp, {'show': [{'at': 1.5, 'sound': 'ding'}]})
+            loud = []
+            for start in (0.5, 1.5):
+                shorts.run('-ss', start, '-t', 0.8, '-i', short, '-ac', 1, '-ar', 8000, '-f', 's16le', short.with_name('sound'))
+                loud.append(max(abs(n) for n in array.array('h', short.with_name('sound').read_bytes())))
+            self.assertLess(loud[0], 300)
+            self.assertGreater(loud[1], 3000)
 
 
 if __name__ == '__main__':

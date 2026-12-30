@@ -1,0 +1,20 @@
+{
+  "video": "farm.mp4",
+  "colour": "yellow",
+  "clips": [
+    {"from": 0.0, "to": 6.0, "crop": 78, "show": [
+      {"at": 1.8, "words": "KEVIN", "for": 1.4, "move": "drop", "sound": "boing"}
+    ]},
+    {"from": 6.95, "to": 9.66, "crop": 29},
+    {"from": 9.66, "to": 12.5, "crop": "right", "show": [
+      {"at": 11.45, "words": "OW", "for": 1, "move": "shake", "sound": "bonk"}
+    ]},
+    {"from": 13.95, "to": 20.7, "crop": "whole", "show": [
+      {"at": 15.6, "picture": "muck.apng", "for": 2.4, "move": "pop", "sound": "pop"},
+      {"at": 19.5, "sound": "fail", "volume": 35}
+    ]},
+    {"from": 20.9, "to": 27.2, "crop": "whole", "blur": [{"box": [21, 18, 25, 13]}], "show": [
+      {"at": 24.9, "picture": "licence.png", "for": 2.3, "move": "slide", "sound": "record-scratch"}
+    ]}
+  ]
+}

@@ -4,12 +4,18 @@ Turn a long video into a Short. You say what your point is, it finds the moments
 
 It works with gaming sessions, podcasts, streams, or you talking to your phone.
 
+It can also add big words, pictures, moving graphics and sound effects, blur what should not be seen, and bleep swearing:
+
+[![Four pictures from the example: big words, a counter, a blurred sign and a joke licence](examples/farm/preview.jpg)](examples/farm/finished.mp4)
+
+[Watch it with the sound on](examples/farm/finished.mp4), or [see how it was made](examples/farm).
+
 ## Pick your way in
 
 | | You need | It does |
 |---|---|---|
 | **1. Just the recipe** | Any chatbot, and any editing app | Finds the good moments. You cut them |
-| **2. The whole thing** | [Claude Code](https://code.claude.com/docs/en/quickstart), which needs a paid plan | Finds them, cuts them, adds the subtitles, and graphics if you ask |
+| **2. The whole thing** | [Claude Code](https://code.claude.com/docs/en/quickstart), which needs a paid plan | Finds them, cuts them, adds the subtitles, and graphics, sounds and blur if you ask |
 | **3. No AI chat at all** | To be fine with typing commands | You choose the moments, it does the rest. Free |
 
 ### 1. Just the recipe
@@ -32,7 +38,11 @@ It asks before it installs anything, and shows you a list of moments to pick fro
 
 > Show C:/Users/me/Pictures/cat.jpg when I mention the cat.
 
-> Draw a scoreboard that says ME 0, SLUGS 1.
+> Draw a scoreboard that says ME 0, SLUGS 1, and make it count up.
+
+> Play a record scratch after "I can drive".
+
+> Blur the chat in the bottom left corner.
 
 ### 3. No AI chat at all
 
@@ -43,7 +53,7 @@ uv run shorts.py check
 uv run shorts.py words "my video.mp4"
 ```
 
-Read `shorts/my-video/words.txt` and choose your moments. Copy `plan-example.json` to `shorts/my-video/plan.json`, put your times in, and run:
+Read `shorts/my-video/words.txt` and choose your moments. Copy `plan-example.json` to `shorts/my-video/plan.json`, put your times in (every setting is in [the skill](.claude/skills/make-a-short/SKILL.md#planjson)), and run:
 
 ```
 uv run shorts.py make shorts/my-video/plan.json
@@ -55,7 +65,7 @@ uv run shorts.py make shorts/my-video/plan.json
 - **The first time** it downloads a speech model of about half a gigabyte.
 - **Your video stays with you.** The listening and the cutting happen on your computer. If you use a chatbot or Claude, the typed-out words go to that company, and so do any pictures from the video that it looks at.
 - **It mishears things.** Read every subtitle. Swearing is bleeped, but only if it was heard, so listen to the end.
-- **It cannot blur.** Leave out clips that show names, messages or addresses. Ask your friends before you post them.
+- **Blur stays where you put it.** It does not follow something that moves, so check every blurred moment before you post. If in doubt, leave the clip out. Ask your friends before you post them.
 - **OBS:** it listens to the first sound track, so make sure that everybody is on track 1.
 - **Make it yours.** Every time something annoys you, tell Claude to write it down in the skill. That is the whole trick.
 
@@ -65,4 +75,4 @@ This is shared as it is. I use my own bigger version, and I cannot promise to an
 
 ## Licence
 
-[MIT](LICENSE): do what you like with it, and keep the notice. The font is Luckiest Guy, under the [Apache licence](font/LICENSE.txt).
+[MIT](LICENSE): do what you like with it, and keep the notice. The font is Luckiest Guy, under the [Apache licence](font/LICENSE.txt). The [sounds](sounds/README.md) are free for anything. The footage in `examples` is only for trying this out.
