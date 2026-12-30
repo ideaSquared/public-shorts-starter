@@ -93,12 +93,12 @@ def subtitles(words):
 
 
 def snap(start, end, words):
-    """Move a cut that lands inside a word to the edge of that word."""
+    """Move a cut that lands inside a word to the nearest edge of that word."""
     for a, b, _ in words:
         if a < start < b:
-            start = a
+            start = a if start - a <= b - start else b
         if a < end < b:
-            end = b
+            end = b if b - end <= end - a else a
     return start, end
 
 
@@ -141,6 +141,17 @@ def about(video):
         raise Problem(f'This does not look like a video: {video}')
     hours, minutes, seconds = length.groups()
     return int(hours) * 3600 + int(minutes) * 60 + float(seconds), 'Audio:' in said
+
+
+def colours(video):
+    """The start of the filters. New phones film in HDR, which turns grey on a normal screen unless it is converted."""
+    said = subprocess.run([ffmpeg(), '-nostdin', '-hide_banner', '-i', str(video)], capture_output=True, text=True,
+                          encoding='utf-8', errors='replace').stderr
+    if not re.search(r'Video:.*(arib-std-b67|smpte2084)', said):
+        return ''
+    # smaller first, because this is slow work, but never smaller than a Short needs
+    return (f"fps={FPS},scale=-2:'min(ih,{TALL})',zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,"
+            'zscale=t=bt709:m=bt709:r=tv,format=yuv420p,')
 
 
 def framing(crop, tall=TALL):
@@ -238,16 +249,21 @@ def layers(pictures, first, face=None):
     return f'{chain}[{under}]null[seen];'
 
 
+def size(video, start, filters):
+    """How wide and tall the picture is after some filters, the right way up."""
+    first = subprocess.run([ffmpeg(), '-nostdin', '-v', 'error', '-ss', f'{start:.3f}', '-i', str(video), '-frames:v', '1', '-vf', filters, '-c:v', 'pgm',
+                            '-f', 'image2pipe', '-'], capture_output=True).stdout
+    found = re.match(rb'P5\s+(\d+)\s+(\d+)', first)
+    if not found:
+        raise Problem(f'There is no picture at {start:.1f} seconds')
+    return int(found[1]), int(found[2])
+
+
 def frames(video, start, length):
     """Every picture of a part of the video, small and grey, to see where things are."""
     import numpy
     where = ['-ss', f'{start:.3f}', '-t', f'{length:.3f}', '-i', video]
-    first = subprocess.run([ffmpeg(), '-nostdin', '-v', 'error', *map(str, where), '-frames:v', '1', '-vf', 'scale=960:-2', '-c:v', 'pgm',
-                            '-f', 'image2pipe', '-'], capture_output=True).stdout
-    size = re.match(rb'P5\s+(\d+)\s+(\d+)', first)
-    if not size:
-        raise Problem(f'There is no picture at {start:.1f} seconds')
-    wide, tall = int(size[1]), int(size[2])
+    wide, tall = size(video, start, 'scale=960:-2')
     command = [ffmpeg(), '-nostdin', '-v', 'error', *map(str, where), '-vf', f'fps={FPS},scale={wide}:{tall}', '-pix_fmt', 'gray', '-f', 'rawvideo', '-']
     with subprocess.Popen(command, stdout=subprocess.PIPE) as reading:
         while len(data := reading.stdout.read(wide * tall)) == wide * tall:
@@ -272,6 +288,11 @@ class Follower:
         """The best place for `look` near where it should be now: (how alike, x, y, size)"""
         import cv2
         import numpy
+
+        def letters(grey):
+            """Only what is thin and bright, such as a name over a game, whatever is behind it"""
+            return cv2.morphologyEx(grey, cv2.MORPH_TOPHAT, numpy.ones((7, 7), numpy.uint8))
+
         best = (-1, self.x, self.y, 1)
         near_x, near_y = max(24, self.w * 0.6), max(24, self.h * 0.6)
         guess_x, guess_y = self.x + self.speed[0], self.y + self.speed[1]
@@ -281,8 +302,10 @@ class Follower:
             area = picture[top:int(guess_y + tall + near_y), left:int(guess_x + wide + near_x)]
             if min(wide, tall) < 6 or area.shape[0] < tall or area.shape[1] < wide:
                 continue
-            alike = cv2.matchTemplate(area, cv2.resize(look, (wide, tall)), cv2.TM_CCOEFF_NORMED)
-            alike = numpy.nan_to_num(alike, nan=-1, posinf=-1, neginf=-1)
+            sized = cv2.resize(look, (wide, tall))
+            alike, thin = (numpy.nan_to_num(cv2.matchTemplate(a, b, cv2.TM_CCOEFF_NORMED), nan=0, posinf=0, neginf=0)
+                           for a, b in ((area, sized), (letters(area), letters(sized))))
+            alike = numpy.maximum(alike, (alike + thin) / 2) - (0.01 if size != sizes[1] else 0)    # as big as it was, unless it is clear
             down, across = numpy.indices(alike.shape)       # of two that are as good, the nearer one
             far = numpy.hypot((across + left - guess_x) / near_x, (down + top - guess_y) / near_y)
             y, x = numpy.unravel_index(numpy.argmax(alike - 0.1 * far), alike.shape)
@@ -309,8 +332,10 @@ class Follower:
             else:       # hidden for a moment: carry on the way it was going, with a bigger box
                 self.x, self.y, self.missed = self.x + self.speed[0], self.y + self.speed[1], self.missed + 1
                 self.lost = self.missed > FPS // 3
+        # some room round it, and more when it moves fast or cannot be seen well
         more = 0.12 + 0.05 * self.missed
-        return ((self.x - self.w * more) / wide, (self.y - self.h * more) / tall, self.w * (1 + 2 * more) / wide, self.h * (1 + 2 * more) / tall)
+        side, above = self.w * more + 3 + abs(self.speed[0]) / 2, self.h * more + 3 + abs(self.speed[1]) / 2
+        return (self.x - side) / wide, (self.y - above) / tall, (self.w + 2 * side) / wide, (self.h + 2 * above) / tall
 
 
 def follow(pictures, box, first, last, seen):
@@ -366,12 +391,14 @@ def mask(video, blurs, start, end, clip_start, to):
     return lost
 
 
-def hide(number):
+def hide(number, wide, tall, start=''):
     """The filters that blur the video where the mask is white, from [0:v:0] to [safe]. number is the mask, among the inputs."""
-    # made small and big again, so that nothing can be read in it, whatever size the video is
-    return (f"[0:v:0]fps={FPS},format=yuv420p,split=3[keep][soft][same];[soft]scale=48:-2:flags=area,gblur=sigma=0.8[tiny];"
-            f"[tiny][same]scale2ref=flags=bicubic[big][same2];[{number}:v]format=gray[white];[white][same2]scale2ref[white2][same3];[same3]nullsink;"
-            f"[big][white2]alphamerge[over];[keep][over]overlay=eof_action=repeat[safe];")
+    # made small and big again, so that nothing can be read in it, whatever size the video is.
+    # Both count their pictures from 0, so that the blur is never a picture early or late
+    count = f'settb=1/{FPS},setpts=N'
+    return (f"[0:v:0]{start}fps={FPS},{count},format=yuv420p,split[keep][soft];"
+            f"[soft]scale=48:-2:flags=area,gblur=sigma=0.8,scale={wide}:{tall}:flags=bicubic[big];"
+            f"[{number}:v]{count},format=gray,scale={wide}:{tall}[white];[big][white]alphamerge[over];[keep][over]overlay=eof_action=repeat[safe];")
 
 
 def noise_filters(noises, first, length):
@@ -489,7 +516,7 @@ def look_command(args):
             raise Problem(f'The video is {length:.0f} seconds long, so there is no second {second:g}')
         picture = out / f'look-{second:g}.jpg'
         run('-ss', second, '-i', video, '-frames:v', 1, '-vf',
-            'scale=960:-2' + (',drawgrid=w=iw/10:h=ih/10:c=yellow@0.7' if args.grid else ''), picture)
+            colours(video) + 'scale=960:-2' + (',drawgrid=w=iw/10:h=ih/10:c=yellow@0.7' if args.grid else ''), picture)
         print(picture)
 
 
@@ -522,7 +549,7 @@ def make_command(args):
     if saved['video'][1] != video.stat().st_size:
         raise Problem(f'The video has changed since it was typed out. Run: uv run shorts.py words "{video}" --again')
     every, total, beeped, parts, warnings = saved['words'], 0, 0, [], []
-    target = path.with_name('short.mp4')
+    target, tidy = path.with_name('short.mp4'), colours(video)
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp)
         shutil.copy(FONT, temp / FONT.name)
@@ -541,7 +568,7 @@ def make_command(args):
             covers = 1 + len(pictures) + len(noises)
             for second in mask(video, blurs, start, end, clip['from'], temp / 'mask.mkv') if blurs else []:
                 warnings.append(f'Clip {number}: the blur lost what it was following at {second:.1f} seconds of the long video, and stayed there. '
-                                f'Look at that moment. If it can still be seen, add another blur with "from": {second:.1f}')
+                                f'It may only have left the picture, so look at that moment. If it can still be seen, add another blur with "from": {second:.1f}')
             (temp / 'clip.ass').write_text(styled(lines, plan.get('colour', 'yellow'), big, face), encoding='utf-8')
             print(f'\nClip {number}: {start:.1f} to {end:.1f}', flush=True)
             for a, _, text in lines:
@@ -550,7 +577,7 @@ def make_command(args):
             for a, what in sorted(extras + [(a, f'sound: {s.stem}') for a, s, _ in noises]):
                 print(f'  {total + a:5.1f}  [{what}]')
             when = '+'.join(f'between(t,{a:.3f},{b:.3f})' for a, b in quiet) or '0'
-            graph = (f"{hide(covers) if blurs else '[0:v:0]null[safe];'}{arranged(clip.get('crop', 'middle'), face)}[tall]fps={FPS},setsar=1[base];{layers(pictures, 1, face)}"
+            graph = (f"{hide(covers, *size(video, start, tidy + 'null'), tidy) if blurs else f'[0:v:0]{tidy}null[safe];'}{arranged(clip.get('crop', 'middle'), face)}[tall]fps={FPS},setsar=1[base];{layers(pictures, 1, face)}"
                      f"[seen]ass=clip.ass:fontsdir=.,format=yuv420p[v];"
                      f"[0:a:0]aresample=48000,aformat=channel_layouts=stereo,volume=0:enable='{when}'[talk];"
                      f"sine=f=1000:r=48000:d={long:.3f},aformat=channel_layouts=stereo,volume=0.4,"
@@ -565,7 +592,11 @@ def make_command(args):
             total, beeped = total + long, beeped + len(quiet)
         (temp / 'parts.txt').write_text(''.join(f"file '{p}'\n" for p in parts), encoding='utf-8')
         # -14 LUFS is about how loud most Shorts are
-        run('-f', 'concat', '-i', 'parts.txt', '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', 48000, '-c:a', 'aac',
+        said = subprocess.run([ffmpeg(), '-nostdin', '-hide_banner', '-f', 'concat', '-i', 'parts.txt', '-map', '0:a', '-af', 'ebur128', '-f', 'null', '-'],
+                              cwd=temp, capture_output=True, text=True, encoding='utf-8', errors='replace').stderr
+        now = re.findall(r'I:\s+(-?[\d.]+) LUFS', said)
+        louder = min(20, -14 - float(now[-1])) if now and float(now[-1]) > -60 else 0      # silence stays silence
+        run('-f', 'concat', '-i', 'parts.txt', '-c:v', 'copy', '-af', f'volume={louder:.1f}dB,alimiter=limit=0.8:level=false', '-ar', 48000, '-c:a', 'aac',
             '-b:a', '192k', '-map_metadata', -1, '-movflags', '+faststart', 'short.mp4', cwd=temp)
         shutil.copy(temp / 'short.mp4', target)
     sheet = path.with_name('look.jpg')
@@ -586,6 +617,8 @@ def check_command(args):
     filters = subprocess.run([ffmpeg(), '-hide_banner', '-filters'], capture_output=True, text=True, errors='replace').stdout
     if not re.search(r'\bass\b', filters):
         raise Problem('This video tool cannot draw subtitles. Please open an issue and say which computer you have.')
+    if 'zscale' not in filters:
+        print('NOTE: HDR video, from newer phones, cannot be converted on this computer. Film with HDR off.')
     print('Everything is ready.')
 
 

@@ -82,7 +82,7 @@ For a name, a message, an address, a number plate or a stranger's face.
 | Key | What it is |
 |---|---|
 | `video` | The full path, or the name of a file beside the plan. On Windows, write it with `/` |
-| `clips` | In the order they play. `from` and `to` are seconds of the video. A cut inside a word moves to the edge of the word |
+| `clips` | In the order they play. `from` and `to` are seconds of the video. A cut inside a word moves to the nearest edge of it |
 | `crop`, in a clip | `middle` (the usual), `left`, `right`, a number from 0 (left) to 100 (right), or `whole` for the whole picture with a soft background |
 | `show`, in a clip | Graphics and sounds, as above. `at` is a second of the video, like `from`. `for` is how many seconds: 2 if left out. `place` of a picture: `top`, `middle`, or `full` for the whole screen. `move`: `pop` (the usual), `slide`, `drop`, `shake` or `still`. `sound`, and `volume` from 0 to 100: 50 if left out |
 | `face` | Where the facecam is, as above, to put it on top. Beside `clips`, or in one clip |
