@@ -1,0 +1,6 @@
+{
+  "shape": "tall",
+  "video": "farm.mp4",
+  "pictures": [{"at": 2.6, "box": [56, 26, 20, 60]}],
+  "words": [{"text": "MEET\nKEVIN", "box": [8, 14, 84, 26], "colour": "yellow"}]
+}

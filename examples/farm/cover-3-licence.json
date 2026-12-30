@@ -1,0 +1,6 @@
+{
+  "video": "farm.mp4",
+  "pictures": [{"at": 16.5, "box": [5, 17, 65, 65]}],
+  "stickers": [{"picture": "licence.png", "box": [4, 56, 52, 40]}],
+  "words": [{"text": "WHO SAID\nYES?", "box": [4, 5, 56, 48], "colour": "yellow"}]
+}
