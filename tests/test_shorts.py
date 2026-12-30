@@ -41,6 +41,8 @@ class Words(unittest.TestCase):
 
     def test_a_cut_inside_a_word_moves_to_its_edge(self):
         self.assertEqual(shorts.snap(1.5, 4.5, [[1, 2, 'hello'], [4, 5, 'there']]), (1, 5))
+        # one that only touches the word before or after leaves it out
+        self.assertEqual(shorts.snap(1.9, 4.1, [[1, 2, 'hello'], [4, 5, 'there']]), (2, 4))
 
     def test_subtitle_text_cannot_carry_commands(self):
         self.assertNotIn(r'{\b1}', shorts.styled([[0, 1, r'{\b1}hi']], 'yellow'))
@@ -115,6 +117,20 @@ class Making(unittest.TestCase):
             self.assertTrue((out / 'look.jpg').exists())
 
 
+class Phones(unittest.TestCase):
+    def test_hdr_from_a_phone_keeps_its_colours(self):
+        with tempfile.TemporaryDirectory() as temp:
+            normal, phone = Path(temp) / 'normal.mp4', Path(temp) / 'phone.mp4'
+            shorts.run('-f', 'lavfi', '-i', 'color=0xC08060:s=320x180:r=30:d=0.3,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709', normal)
+            shorts.run('-i', normal, '-vf', 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt2020:t=arib-std-b67:m=bt2020nc:r=tv,format=yuv420p10le',
+                       '-c:v', 'libx265', '-x265-params', 'log-level=none:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc', phone)
+            self.assertEqual(shorts.colours(normal), '')
+            self.assertIn('tonemap', shorts.colours(phone))
+            shorts.run('-i', phone, '-frames:v', 1, '-vf', shorts.colours(phone) + 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', Path(temp) / 'dot')
+            red, green, blue = (Path(temp) / 'dot').read_bytes()
+            self.assertTrue(red > 1.3 * green > 1.3 * 1.3 * blue, (red, green, blue))      # it was 192, 128, 96
+
+
 class Extras(unittest.TestCase):
     """One picture with sharp black and white stripes, and one second of silence at a time"""
 
@@ -162,6 +178,26 @@ class Extras(unittest.TestCase):
             self.assertEqual(len(lost), 1)
             self.assertTrue(88 < lost[0] < 105, lost)
 
+    def test_blur_is_never_a_picture_early_or_late(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
+            video = Path(temp) / 'fast.mkv'     # 60 pictures a second, and something white that moves 6 percent of the width in each of ours
+            shorts.run('-f', 'lavfi', '-i', 'color=black:s=1280x720:r=60:d=3', '-f', 'lavfi', '-i', 'color=white:s=20x60:r=60:d=3', '-f', 'lavfi', '-i',
+                       'sine=f=220:r=48000', '-filter_complex', "[0][1]overlay=x='mod(floor(t*30+0.01)*80,1200)':y=330", '-t', 3, video)
+            pictures = list(shorts.frames(video, 1.013, 1.5))
+            white = [[int((p > 128).any(axis=0).nonzero()[0].min()) / 960] for p in pictures]
+            real = shorts.follow
+            places = {n: (x - 0.01, 0.42, 0.04, 0.16) for n, (x,) in enumerate(white)}
+            out = shorts.folder(video)
+            (out / 'words.json').write_text(json.dumps({'video': shorts.stamp(video), 'model': 'small', 'words': []}), encoding='utf-8')
+            (out / 'plan.json').write_text(json.dumps({'video': str(video), 'clips': [
+                {'from': 1.013, 'to': 2.513, 'crop': 'whole', 'blur': [{'box': [1, 1, 5, 5]}]}]}), encoding='utf-8')
+            with mock.patch.object(shorts, 'follow', lambda *_: (places, [])), contextlib.redirect_stdout(io.StringIO()):
+                shorts.main(['make', str(out / 'plan.json')])
+            self.assertIs(shorts.follow, real)
+            made = shorts.frames(out / 'short.mp4', 0, 1.4)
+            brightest = [int(p.max()) for p in made]
+            self.assertLess(max(brightest), 200, brightest)     # sharp, it is 235 or more. Spread out by the blur, it is much darker
+
     def test_every_move_and_a_moving_picture(self):
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
             moving = Path(temp) / 'moving.apng'     # black for half a second, then grey
@@ -187,6 +223,14 @@ class Extras(unittest.TestCase):
             covered, face = (self.pixels(short, 1.5, box) for box in ('700:400:190:725', '900:560:90:40'))
             self.assertLess(max(covered) - min(covered), 30)
             self.assertLess(max(face) - min(face), 60)
+
+    def test_sounds_stay_under_the_voice_however_quiet_it_is(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
+            for voice in (0.8, 0.05):
+                show = {'at': 1.5, 'sound': 'fail', 'volume': 100}
+                short = self.make(temp, {'show': [show]}, f"sine=f=220:r=48000,volume='if(lt(t,1.4),{voice},0)':eval=frame")
+                talking, effect = shorts.loudness('-t', 1.2, '-i', short)[1], shorts.loudness('-ss', 1.5, '-i', short)[1]
+                self.assertTrue(3 < talking - effect < 12, (voice, talking, effect))
 
     def test_a_sound_is_heard_when_it_should_be(self):
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):

@@ -40,6 +40,7 @@ Each lands on the word that it is about, and shows something that the video does
   Write a small script beside the plan, and run it with `uv run --no-project --with pillow python <script>`. `font/luckiest-guy.ttf` matches the subtitles.
 - **A drawing that moves** (a number counting up, a bar filling): the same, but save about 30 pictures as one `.apng`. `examples/farm/draw.py` shows how.
 - **A sound by itself**: `{"at": 819.2, "sound": "record-scratch", "volume": 40}`. The sounds are in `sounds/`, and a file of their own works too.
+  It is set from how loud the talking is: 12 dB under it at 50, which is the usual, and 6 dB under at 100.
   Put it just after a word, not on top of it.
 
 Look at every drawing before you use it. Afterwards run `look` on `short.mp4` at those seconds, and see that nothing covers a face or the subtitles.
@@ -82,7 +83,7 @@ For a name, a message, an address, a number plate or a stranger's face.
 | Key | What it is |
 |---|---|
 | `video` | The full path, or the name of a file beside the plan. On Windows, write it with `/` |
-| `clips` | In the order they play. `from` and `to` are seconds of the video. A cut inside a word moves to the edge of the word |
+| `clips` | In the order they play. `from` and `to` are seconds of the video. A cut inside a word moves to the nearest edge of it |
 | `crop`, in a clip | `middle` (the usual), `left`, `right`, a number from 0 (left) to 100 (right), or `whole` for the whole picture with a soft background |
 | `show`, in a clip | Graphics and sounds, as above. `at` is a second of the video, like `from`. `for` is how many seconds: 2 if left out. `place` of a picture: `top`, `middle`, or `full` for the whole screen. `move`: `pop` (the usual), `slide`, `drop`, `shake` or `still`. `sound`, and `volume` from 0 to 100: 50 if left out |
 | `face` | Where the facecam is, as above, to put it on top. Beside `clips`, or in one clip |
