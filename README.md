@@ -62,6 +62,14 @@ Then, whichever you chose, carry on in the same way.
 
 The first time takes longest: it asks to install a free helper, and downloads about half a gigabyte. Your app may ask before it runs something or uses the internet. Listening can take as long as the video itself on an older computer.
 
+## Before you record
+
+You do not need any of this, but it makes the next one easier.
+
+- **Say "clip that"** just after something good happens. Your AI looks there first.
+- **Say what you think** before you stop: "start rant", your opinion, "end rant". That is what your Short is about.
+- **Hide what is private**: messages, notifications and other people's names.
+
 ## What you can ask for
 
 | You want | Say something like |

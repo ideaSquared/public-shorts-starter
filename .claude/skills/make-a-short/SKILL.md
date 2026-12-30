@@ -33,12 +33,26 @@ They have a finished Short, and only want something added: words, a picture, a s
 
 It cannot take out what is already in the picture, such as old subtitles, or turn down music that is already mixed in.
 
+## Finding the moments
+
+- **What they marked comes first.** Look in `words.txt` for "clip that": the good bit is just before it. What they say between "start rant" and "end rant" is their opinion, and often the point.
+  Leave those words themselves out of the Short.
+- **Look at the pictures too**, from about 30 seconds before the line to 30 after. The story usually starts earlier than the line that you noticed, and people come back to a joke, which is often the best end.
+- **Would a stranger get it**, who does not know the game or the people? Does the picture show it? A joke told over a menu or a loading screen is weak.
+- **Say no when it is no.** Many recordings have three good moments, not 15. "Nothing in this one" is a good answer.
+- **Somebody talking to a camera** often says a line twice. Use the last complete one, and cut the looking down before it.
+
 ## What makes it good
 
 - One story, with a start, a middle and an end. Ten good moments are ten Shorts, not one.
 - 35 to 50 seconds. Open on somebody reacting, not on an introduction.
 - The clips can go in a new order, but never so that somebody seems to say something that they did not mean.
 - A word that insults a group of people is cut out, not bleeped.
+- Somebody is talking within the first half a second. Ask them which moment should open it.
+- One point, once. Three moments that show the same thing are enough.
+- The picture shows what is said, or plainly says the opposite. "I drove that perfectly fine", over the crash.
+- Cut the waiting. A good line with a long gap in it can be two clips, with the gap left out. Never join words from different sentences into something that was not said.
+- End on the laugh, or on a question that is easy to answer.
 
 ## Graphics and sounds
 
@@ -80,6 +94,16 @@ For a name, a message, an address, a number plate or a stranger's face.
 4. If `make` warns that it lost something, look at that second. If it can still be seen, or comes back, add another blur from there.
 5. Look at `short.mp4` for every half second that something is blurred. It can also follow the wrong thing without a warning.
    Tell them to check too: one picture is enough for somebody to read a name. If it does not hold, leave the clip out.
+
+## Before they post it
+
+Give them these with the finished Short. They check, and they post it.
+
+- **Check first**: every name, face, address or message that can be seen, birthdays, home towns and phone numbers that are said, and who is in it that has not been asked.
+- **Facts**: list anything said or shown that could be wrong, such as a number, a date or a price. Open the source and read it. If nothing backs it up, say so.
+- **Listen on a phone speaker**, because that is how many people will hear it.
+- **Words to post with it**, if they want them: a title, and a first line that does not repeat the Short. It must be true, and in their words, not an advert.
+- **Afterwards**, if they come back with how it did: how many watched to the end says more than the views. Write down what worked in "What we have learned".
 
 ## Never
 
