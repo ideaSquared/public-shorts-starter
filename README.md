@@ -73,6 +73,7 @@ The first time takes longest: it asks to install a free helper, and downloads ab
 | A moving graphic | "Draw a scoreboard that counts up to 12" |
 | A sound | "Play a record scratch after 'I can drive'" |
 | Different subtitles | "Make the subtitles blue" |
+| Effects on a Short you already made | "Add a boing and a big OW to this Short, at 5 seconds" |
 | Something fixed | "It says bridge lock, but I said bridge look" |
 
 Swearing is bleeped, and starred in the subtitles.

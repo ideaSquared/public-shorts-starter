@@ -22,6 +22,17 @@ Run everything from the folder that has `shorts.py`. Their video is only read, n
 8. **Check.** Look at `look.jpg`. Then give them the full path of `short.mp4`, and ask them to watch it with the sound on.
 9. **Learn.** When they correct something that will matter next time, add one line to "What we have learned" below, and tell them.
 
+## A Short that is already cut
+
+They have a finished Short, and only want something added: words, a picture, a sound, a blur. Skip the point and the picks, and keep their cut as it is.
+
+1. `uv run shorts.py look "<video>" 1 5 10` says how long it is. Look at the pictures: has it subtitles already, and what must not be covered?
+2. `uv run shorts.py words "<video>"`, if anybody talks in it. You need the times, to put things on the right word, and it is needed for bleeps.
+3. One clip, from 0 to the end. If it has subtitles already, or nobody talks, put `"subtitles": false` beside `clips`.
+4. Put graphics where their own text is not. The new one is saved as `short.mp4` beside the plan. Theirs is not changed.
+
+It cannot take out what is already in the picture, such as old subtitles, or turn down music that is already mixed in.
+
 ## What makes it good
 
 - One story, with a start, a middle and an end. Ten good moments are ten Shorts, not one.
@@ -90,6 +101,7 @@ For a name, a message, an address, a number plate or a stranger's face.
 | `blur` | What to hide, as above. In a clip it follows, and beside `clips` it stays put |
 | `fix` | Words that were heard wrong: `{"bridge lock": "bridge look"}`. `""` leaves them out. For the whole video, or in one clip |
 | `colour` | Of the subtitles: `yellow`, `white`, `blue`, `green`, `pink` or `orange` |
+| `subtitles` | `false` draws none, for a video that has them already or where nobody talks |
 | `bleep` | `false` leaves swearing in the sound. The subtitles are starred either way |
 
 To bleep a swear, the tool has to have heard it. Tell them to listen for any that it missed.

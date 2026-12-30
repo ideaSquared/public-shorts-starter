@@ -232,6 +232,23 @@ class Extras(unittest.TestCase):
                 talking, effect = shorts.loudness('-t', 1.2, '-i', short)[1], shorts.loudness('-ss', 1.5, '-i', short)[1]
                 self.assertTrue(3 < talking - effect < 12, (voice, talking, effect))
 
+    def test_a_finished_short_only_gets_what_is_added(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
+            video, plan = Path(temp) / 'finished.mp4', Path(temp) / 'plan.json'     # tall, silent, and never typed out
+            shorts.run('-f', 'lavfi', '-i', 'color=0x204060:s=1080x1920:r=30:d=3', video)
+            wanted = {'video': str(video), 'clips': [{'from': 0, 'to': 3, 'show': [{'at': 1.5, 'words': 'Hi', 'for': 1, 'sound': 'ding'}]}]}
+            plan.write_text(json.dumps(wanted), encoding='utf-8')
+            with self.assertRaisesRegex(SystemExit, 'subtitles'):
+                shorts.main(['make', str(plan)])
+            plan.write_text(json.dumps({**wanted, 'subtitles': False}), encoding='utf-8')
+            with contextlib.redirect_stdout(io.StringIO()):
+                shorts.main(['make', str(plan)])
+            short = Path(temp) / 'short.mp4'
+            before, during = (self.pixels(short, when, '900:300:90:200') for when in (0.8, 2))
+            self.assertLess(max(before) - min(before), 20)
+            self.assertGreater(max(during) - min(during), 150)
+            self.assertGreater(shorts.loudness('-ss', 1.5, '-i', short)[1], shorts.loudness('-t', 1, '-i', short)[1] + 20)
+
     def test_a_sound_is_heard_when_it_should_be(self):
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
             short = self.make(temp, {'show': [{'at': 1.5, 'sound': 'ding'}]})
