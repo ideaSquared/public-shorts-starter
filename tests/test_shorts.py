@@ -31,6 +31,10 @@ class Words(unittest.TestCase):
         self.assertLess(start, 1)
         self.assertTrue(1.1 < end <= 1.3)
 
+    def test_the_wait_is_said_in_minutes(self):
+        self.assertEqual(shorts.time_left(600, 7800, 150), 'about 30 minutes left')
+        self.assertEqual(shorts.time_left(7700, 7800, 1900), 'nearly done')
+
     def test_correct_changes_and_removes(self):
         words = [[0, 1, 'A'], [1, 2, 'Bridge'], [2, 3, 'lock.'], [3, 4, 'um']]
         self.assertEqual(shorts.correct(words, {'bridge lock': 'bridge look', 'um': ''}), [[0, 1, 'A'], [1, 3, 'bridge look']])

@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import traceback
 import wave
 from pathlib import Path
@@ -533,6 +534,12 @@ def samples(wav):
         return numpy.frombuffer(sound.readframes(sound.getnframes()), numpy.int16).astype(numpy.float32) / 32768
 
 
+def time_left(done, length, spent):
+    """How much longer the listening takes, in words. `done` and `length` are seconds of the video, `spent` is seconds of waiting."""
+    minutes = math.ceil((length - done) * spent / done / 60)
+    return 'nearly done' if minutes < 2 else f'about {minutes} minutes left'
+
+
 def words_command(args):
     video = find(args.video)
     length, sound = about(video)
@@ -551,7 +558,9 @@ def words_command(args):
     with tempfile.TemporaryDirectory() as temp:
         wav = Path(temp) / 'sound.wav'
         run('-i', video, '-map', '0:a:0', '-ac', 1, '-ar', 16000, wav)
-        print(f'Listening to {length / 60:.0f} minutes of sound. You can leave it to it.', flush=True)
+        print(f'Listening to {length / 60:.0f} minutes of sound. On an older computer that can take as long as the video. '
+              'You can do something else, but keep the computer awake.', flush=True)
+        began = time.monotonic()
         heard, info = model.transcribe(samples(wav), word_timestamps=True, vad_filter=True, language=args.language)
         lines, words, told = [], [], 0
         for part in heard:
@@ -559,7 +568,7 @@ def words_command(args):
             words += [[round(w.start, 2), round(w.end, 2), w.word.strip()] for w in part.words]
             if part.end > told + 60:
                 told = part.end
-                print(f'  {part.end / 60:.0f} of {length / 60:.0f} minutes', flush=True)
+                print(f'  {part.end / 60:.0f} of {length / 60:.0f} minutes, {time_left(part.end, length, time.monotonic() - began)}', flush=True)
     if not words:
         raise Problem('No talking was found in this video.')
     (out / 'words.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
