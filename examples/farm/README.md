@@ -15,7 +15,9 @@ What to look for:
 - **A moving graphic**: the bar fills and the number counts up
 - **A picture** that slides in: the licence
 - **Sounds** on all of them, and one by itself after "twice"
-- **Blur**: the sign on the shed says CORNFLAKES in the long video
+- **A facecam**: in the long video it is a small picture in the corner. In the Short it is on top, with the game below
+- **Blur that follows**: the driver's face, all the way across the yard
+- **Blur on a sign**: it says CORNFLAKES in the long video
 - **A bleep**, with stars in the subtitles
 
 ## Make it yourself

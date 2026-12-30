@@ -13,7 +13,10 @@
       {"at": 15.6, "picture": "muck.apng", "for": 2.4, "move": "pop", "sound": "pop"},
       {"at": 19.5, "sound": "fail", "volume": 35}
     ]},
-    {"from": 20.9, "to": 27.2, "crop": "whole", "blur": [{"box": [21, 18, 25, 13]}], "show": [
+    {"from": 20.9, "to": 27.2, "crop": 53, "face": [2.5, 72.5, 25, 25], "blur": [
+      {"box": [12, 36, 4.5, 6.5]},
+      {"box": [29, 22.5, 15, 7]}
+    ], "show": [
       {"at": 24.9, "picture": "licence.png", "for": 2.3, "move": "slide", "sound": "record-scratch"}
     ]}
   ]

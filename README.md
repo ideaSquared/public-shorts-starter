@@ -1,78 +1,64 @@
 # Shorts Starter
 
-Turn a long video into a Short. You say what your point is, it finds the moments, **you pick**, and it cuts a tall video with subtitles.
+Turn a long video into a Short, by asking for it.
 
-It works with gaming sessions, podcasts, streams, or you talking to your phone.
+[![Four pictures from a finished Short: big words, a counter, a facecam above the game, and a joke licence](examples/farm/preview.jpg)](examples/farm/finished.mp4)
 
-It can also add big words, pictures, moving graphics and sound effects, blur what should not be seen, and bleep swearing:
+[Watch this one](examples/farm/finished.mp4). It works with gaming, podcasts, streams, or you talking to your phone.
 
-[![Four pictures from the example: big words, a counter, a blurred sign and a joke licence](examples/farm/preview.jpg)](examples/farm/finished.mp4)
+## How to make your first Short
 
-[Watch it with the sound on](examples/farm/finished.mp4), or [see how it was made](examples/farm).
+You need a Windows, Mac or Linux computer, and a [paid Claude plan](https://claude.com/pricing). No paid plan? See [other ways](other-ways.md).
 
-## Pick your way in
+**1. Get the Claude app.** [Download it for Windows](https://claude.ai/claude-code/desktop-download?platform=win) or [for Mac](https://claude.ai/claude-code/desktop-download?platform=mac), install it, and sign in. (On Linux, [follow this](https://code.claude.com/docs/en/desktop-linux).)
 
-| | You need | It does |
-|---|---|---|
-| **1. Just the recipe** | Any chatbot, and any editing app | Finds the good moments. You cut them |
-| **2. The whole thing** | [Claude Code](https://code.claude.com/docs/en/quickstart), which needs a paid plan | Finds them, cuts them, adds the subtitles, and graphics, sounds and blur if you ask |
-| **3. No AI chat at all** | To be fine with typing commands | You choose the moments, it does the rest. Free |
+**2. Get this kit.** [Download it here](https://github.com/ideaSquared/public-shorts-starter/archive/refs/heads/main.zip), then unzip it. On Windows, right-click it and choose **Extract All**.
 
-### 1. Just the recipe
+**3. Open the kit in the app.** Click **Code** at the top of the sidebar. Under the box that you type in, choose **Local**, then **Open folder**, and pick the folder that you unzipped. It is the one with `shorts.py` in it.
 
-1. Get your video typed out, with times. Many editing apps can do it.
-2. Open [recipe.md](recipe.md), copy all of it, and paste it into your chatbot.
-3. Paste the words after it.
+**4. Copy where your video is.** On Windows, right-click the video and choose **Copy as path**. On a Mac, hold **Option**, right-click it, and choose **Copy as Pathname**.
 
-### 2. The whole thing
+**5. Ask for a Short.** Type this, with your own video and your own point:
 
-1. Install [Claude Code](https://code.claude.com/docs/en/quickstart).
-2. On this page, press the green **Code** button, then **Download ZIP**. Unzip it.
-3. Open Claude Code in that folder, and type:
+> Make a Short from "C:\Users\me\Videos\my video.mp4". My point is that this game is boring.
 
-> Make a Short from "C:/Users/me/Videos/my video.mp4". My point is that this game is boring.
+**6. Pick your moments.** It listens to the video, then shows you a numbered list. Answer with the numbers that you like, such as "3, 7 and 12".
 
-It asks before it installs anything, and shows you a list of moments to pick from. Then ask for changes in your own words:
+**7. Watch it.** It tells you where the finished video is. Ask for changes until you like it, then post it yourself.
 
-> Put a big NOPE on screen when I say "every raid's the same".
+The first time takes longest: it asks to install a free helper, and downloads about half a gigabyte. Listening can take as long as the video itself on an older computer.
 
-> Show C:/Users/me/Pictures/cat.jpg when I mention the cat.
+## What you can ask for
 
-> Draw a scoreboard that says ME 0, SLUGS 1, and make it count up.
+| You want | Say something like |
+|---|---|
+| Your facecam on top, the game below | "My facecam is in the bottom left. Put it on top" |
+| Something hidden | "Blur the number plate". The blur follows it |
+| Big words | "Put a big NOPE on screen when I say no" |
+| A picture | "Show my cat.jpg when I mention the cat" |
+| A moving graphic | "Draw a scoreboard that counts up to 12" |
+| A sound | "Play a record scratch after 'I can drive'" |
+| Different subtitles | "Make the subtitles blue" |
+| Something fixed | "It says bridge lock, but I said bridge look" |
 
-> Play a record scratch after "I can drive".
+Swearing is bleeped, and starred in the subtitles.
 
-> Blur the chat in the bottom left corner.
+## Before you post
 
-### 3. No AI chat at all
+- **Watch it to the end with the sound on.** It can mishear a word, or miss a swear.
+- **Check everything that is blurred.** The blur can lose something that moves fast or goes behind something else.
+- **Ask your friends** if they are in it.
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), a free tool that fetches everything else. Then, in this folder:
+## Is my video private?
 
-```
-uv run shorts.py check
-uv run shorts.py words "my video.mp4"
-```
+Your video stays on your computer, and it is never changed. Claude gets the typed-out words, and the pictures from the video that it looks at.
 
-Read `shorts/my-video/words.txt` and choose your moments. Copy `plan-example.json` to `shorts/my-video/plan.json`, put your times in (every setting is in [the skill](.claude/skills/make-a-short/SKILL.md#planjson)), and run:
+## More
 
-```
-uv run shorts.py make shorts/my-video/plan.json
-```
-
-## Good to know
-
-- **Your computer:** Windows, Mac or Linux. No special graphics card needed. Typing out the words can take as long as the video itself on an older computer.
-- **The first time** it downloads a speech model of about half a gigabyte.
-- **Your video stays with you.** The listening and the cutting happen on your computer. If you use a chatbot or Claude, the typed-out words go to that company, and so do any pictures from the video that it looks at.
-- **It mishears things.** Read every subtitle. Swearing is bleeped, but only if it was heard, so listen to the end.
-- **Blur stays where you put it.** It does not follow something that moves, so check every blurred moment before you post. If in doubt, leave the clip out. Ask your friends before you post them.
-- **OBS:** it listens to the first sound track, so make sure that everybody is on track 1.
-- **Make it yours.** Every time something annoys you, tell Claude to write it down in the skill. That is the whole trick.
-
-## Help
+- [Other ways to use it](other-ways.md), without a paid plan
+- [How the example was made](examples/farm)
+- Make it yours: when something annoys you, tell Claude to remember it for next time
 
 This is shared as it is. I use my own bigger version, and I cannot promise to answer questions or fix things. You are welcome to copy it and change it.
 
-## Licence
-
-[MIT](LICENSE): do what you like with it, and keep the notice. The font is Luckiest Guy, under the [Apache licence](font/LICENSE.txt). The [sounds](sounds/README.md) are free for anything. The footage in `examples` is only for trying this out.
+[MIT licence](LICENSE): do what you like with it, and keep the notice. The font is Luckiest Guy, under the [Apache licence](font/LICENSE.txt). The [sounds](sounds/README.md) are free for anything. The footage in `examples` is only for trying this out.

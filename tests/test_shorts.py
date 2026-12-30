@@ -1,4 +1,4 @@
-"""uv run --no-project --with imageio-ffmpeg python -m unittest discover -s tests
+"""uv run --no-project --with imageio-ffmpeg --with opencv-python-headless python -m unittest discover -s tests
 
 No speech model is needed: the words are made up here.
 """
@@ -68,14 +68,17 @@ class Plans(unittest.TestCase):
         with self.assertRaisesRegex(shorts.Problem, 'boing'):       # it says which sounds there are
             shorts.graphics({'show': [{'at': 2, 'sound': 'bang'}]}, 1, 5, 1)
         with self.assertRaisesRegex(shorts.Problem, 'percent'):
-            shorts.hide([{'box': [90, 0, 20, 10]}], 0, 5)
+            shorts.measured([90, 0, 20, 10], 'A box')
+        with self.assertRaisesRegex(shorts.Problem, 'face'):
+            shorts.arranged('middle', 'top left')
 
     def test_the_examples_are_good_plans(self):
         for path in (shorts.HERE / 'plan-example.json', *shorts.HERE.glob('examples/*/plan.json')):
             for number, clip in enumerate(shorts.read_plan(path)['clips'], 1):
                 shorts.framing(clip['crop'])
                 shorts.graphics(clip, clip['from'], clip['to'], number, path.parent)
-                shorts.hide(clip.get('blur', []), clip['from'], clip['to'])
+                for blur in clip.get('blur', []):
+                    shorts.measured(blur['box'], 'A box')
 
 
 class Making(unittest.TestCase):
@@ -140,6 +143,25 @@ class Extras(unittest.TestCase):
             self.assertLess(spread[1.5], 40)
             self.assertGreater(spread[2.5], 150)
 
+    def test_blur_follows_what_moves_and_says_when_it_is_lost(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            shorts.run('-f', 'lavfi', '-i', 'testsrc2=s=160x90', '-frames:v', 1, temp / 'plate.png')
+            # it goes across and down, gets bigger, and is taken away after three seconds
+            shorts.run('-f', 'lavfi', '-i', 'testsrc=s=1280x720:r=30:d=4', '-loop', 1, '-t', 4, '-i', temp / 'plate.png', '-filter_complex',
+                       "[0]hue=s=0,gblur=sigma=3[a];[1]scale=w='160*(1+t/6)':h=-2:eval=frame[b];[a][b]overlay=x='100+220*t':y='100+90*t':enable='lt(t,3)'", temp / 'v.mp4')
+            pictures = list(shorts.frames(temp / 'v.mp4', 0, 4))
+            box = shorts.measured([100 / 12.8, 100 / 7.2, 160 / 12.8, 90 / 7.2], '')
+            places, lost = shorts.follow(pictures, box, 0, len(pictures) - 1, 0)
+            for number in range(0, 88):
+                t, (x, y, w, h) = number / 30, places[number]
+                left, top, size = 100 + 220 * t, 100 + 90 * t, 1 + t / 6
+                self.assertTrue(x * 1280 <= left + 4 and y * 720 <= top + 4 and (x + w) * 1280 >= left + 160 * size - 4
+                                and (y + h) * 720 >= top + 90 * size - 4, (number, places[number]))
+                self.assertLess(w * h, 0.06)
+            self.assertEqual(len(lost), 1)
+            self.assertTrue(88 < lost[0] < 105, lost)
+
     def test_every_move_and_a_moving_picture(self):
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
             moving = Path(temp) / 'moving.apng'     # black for half a second, then grey
@@ -151,6 +173,20 @@ class Extras(unittest.TestCase):
             early, late = (sum(p) / len(p) for when in (1.2, 1.8) for p in [self.pixels(short, when, '100:100:490:730')])
             self.assertLess(early, 40)
             self.assertTrue(90 < late < 170, late)
+
+    def test_a_face_goes_on_top_and_graphics_stay_off_it(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
+            picture = Path(temp) / 'grey.png'
+            shorts.run('-f', 'lavfi', '-i', 'color=gray:s=430x280', '-frames:v', 1, picture)
+            # the corner is blurred, so a face from there is an even grey, and the rest of the video still has its stripes
+            short = self.make(temp, {'face': [0, 75, 25, 25], 'crop': 'right', 'blur': [{'box': [0, 70, 30, 30]}],
+                                     'show': [{'at': 1, 'picture': str(picture), 'for': 1, 'move': 'still'}]})
+            head, body = (self.pixels(short, 0.5, box) for box in ('900:560:90:40', '900:560:90:645'))
+            self.assertLess(max(head) - min(head), 60)
+            self.assertGreater(max(body) - min(body), 150)
+            covered, face = (self.pixels(short, 1.5, box) for box in ('700:400:190:725', '900:560:90:40'))
+            self.assertLess(max(covered) - min(covered), 30)
+            self.assertLess(max(face) - min(face), 60)
 
     def test_a_sound_is_heard_when_it_should_be(self):
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
