@@ -179,6 +179,33 @@ class Making(unittest.TestCase):
             self.assertTrue((out / 'look.jpg').exists())
 
 
+class Several(unittest.TestCase):
+    def test_each_plan_has_its_own_names(self):
+        for plan, short, look in (('plan', 'short.mp4', 'look.jpg'), ('plan-bad-luck', 'short-bad-luck.mp4', 'look-short-bad-luck.jpg'),
+                                  ('plan-12', 'short-12.mp4', 'look-short-12.jpg'), ('cats', 'short-cats.mp4', 'look-short-cats.jpg')):
+            self.assertEqual([p.name for p in shorts.outputs(Path(f'{plan}.json'))], [short, look])
+
+    def test_a_bad_plan_does_not_stop_the_others(self):
+        with tempfile.TemporaryDirectory() as temp, mock.patch.object(shorts, 'HERE', Path(temp)):
+            video = Path(temp) / 'long [1].mp4'
+            shorts.run('-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=30:d=4', '-f', 'lavfi', '-i', 'sine=f=220:d=4', '-shortest', video)
+            video = video.resolve()
+            out = shorts.folder(video)
+            (out / 'words.json').write_text(json.dumps({'video': shorts.stamp(video), 'model': 'small', 'words': []}), encoding='utf-8')
+            for name, start, end in (('plan-first', 0, 1), ('plan-oops', 2, 90), ('plan-second', 2, 4)):
+                (out / f'{name}.json').write_text(json.dumps({'video': str(video), 'clips': [{'from': start, 'to': end}]}), encoding='utf-8')
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said), self.assertRaises(SystemExit) as stopped:
+                shorts.main(['make', str(out / 'plan-*.json')])      # as Windows passes it on
+            self.assertRegex(str(stopped.exception.code), r'1 of 3 were not made[\s\S]*plan-oops\.json: Clip 1 ends at 90')
+            self.assertEqual(sorted(p.name for p in out.glob('short*.mp4')), ['short-first.mp4', 'short-second.mp4'])
+            self.assertAlmostEqual(shorts.about(out / 'short-first.mp4')[0], 1, delta=0.15)
+            self.assertAlmostEqual(shorts.about(out / 'short-second.mp4')[0], 2, delta=0.15)
+            self.assertTrue((out / 'look-short-first.jpg').exists() and (out / 'look-short-second.jpg').exists())
+            with self.assertRaisesRegex(SystemExit, 'no plan here'):
+                shorts.main(['make', str(out / 'nothing-*.json')])
+
+
 class Phones(unittest.TestCase):
     def test_hdr_from_a_phone_keeps_its_colours(self):
         with tempfile.TemporaryDirectory() as temp:

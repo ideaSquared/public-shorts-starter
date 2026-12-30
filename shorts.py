@@ -8,8 +8,10 @@
     uv run shorts.py words "my video.mp4"      type out every word, with its time
     uv run shorts.py look "my video.mp4" 12 95 save pictures from these seconds, to choose what to show
     uv run shorts.py make shorts/my-video/plan.json    make the Short
+    uv run shorts.py make shorts/my-video/plan-*.json  make several, one from each plan
 """
 import argparse
+import glob
 import json
 import math
 import re
@@ -17,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 import wave
 from pathlib import Path
 
@@ -593,8 +596,39 @@ def read_plan(path):
     return plan
 
 
+def outputs(plan):
+    """The Short and the pictures of it, named after the plan, so that one never replaces another."""
+    if plan.stem == 'plan':
+        return plan.with_name('short.mp4'), plan.with_name('look.jpg')
+    name = 'short-' + plan.stem.removeprefix('plan-')
+    return plan.with_name(f'{name}.mp4'), plan.with_name(f'look-{name}.jpg')     # look-12.jpg is a picture from "look"
+
+
 def make_command(args):
-    path = Path(args.plan).resolve()
+    plans = []
+    for name in args.plan:
+        # Windows leaves a * for the program to fill in. A [ is only part of a name
+        found = sorted(glob.glob(name.replace('[', '[[]'))) if '*' in name else [name]
+        if not found:
+            raise Problem(f'There is no plan here: {name}')
+        plans += found
+    if len(plans) == 1:
+        return make_short(plans[0])
+    wrong = []
+    for plan in plans:
+        print(f'\n---- {plan}', flush=True)
+        try:
+            make_short(plan)
+        except Exception as error:      # the others are still made
+            if not isinstance(error, Problem):
+                traceback.print_exc()
+            wrong.append(f'{plan}: {error}')
+    if wrong:
+        raise Problem(f'{len(wrong)} of {len(plans)} were not made.\n' + '\n'.join(wrong))
+
+
+def make_short(plan_file):
+    path = Path(plan_file).resolve()
     plan = read_plan(path)
     look = looked(plan)
     video = find(plan['video'], path.parent)
@@ -610,7 +644,7 @@ def make_command(args):
     if saved['video'][1] != video.stat().st_size:
         raise Problem(f'The video has changed since it was typed out. Run: uv run shorts.py words "{video}" --again')
     every, total, beeped, parts, warnings = saved['words'], 0, 0, [], []
-    target, tidy = path.with_name('short.mp4'), colours(video)
+    (target, sheet), tidy = outputs(path), colours(video)
     voice = -24
     if any(item.get('sound') for clip in plan['clips'] for item in clip.get('show', [])):
         # how loud the talking is in all of the clips together, because the finished Short is turned up or down as a whole
@@ -671,7 +705,6 @@ def make_command(args):
         run('-f', 'concat', '-i', 'parts.txt', '-c:v', 'copy', '-af', f'volume={louder:.1f}dB,alimiter=limit=0.8:level=false', '-ar', 48000, '-c:a', 'aac',
             '-b:a', '192k', '-map_metadata', -1, '-movflags', '+faststart', 'short.mp4', cwd=temp)
         shutil.copy(temp / 'short.mp4', target)
-    sheet = path.with_name('look.jpg')
     run('-i', target, '-vf', f'fps={10 / total:.5f},scale=216:-2,tile=5x2', '-frames:v', 1, sheet)
     print(f'\n{total:.0f} seconds, {beeped} bleeped\n{target}\n{sheet}')
     for warning in warnings:
@@ -713,8 +746,8 @@ def main(argv=None):
     look.add_argument('seconds', nargs='+', type=float)
     look.add_argument('--grid', action='store_true', help='draw lines, 10 percent apart, to find the box of a face, or of what to blur')
     look.set_defaults(do=look_command)
-    make = commands.add_parser('make', help='make the Short from a plan')
-    make.add_argument('plan')
+    make = commands.add_parser('make', help='make the Short from a plan, or one from each of several')
+    make.add_argument('plan', nargs='+')
     make.set_defaults(do=make_command)
     args = parser.parse_args(argv)
     try:
