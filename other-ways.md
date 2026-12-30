@@ -23,4 +23,7 @@ You choose the moments and write them in a small file. The tool makes the Short.
 6. Copy `plan-example.json` to `shorts/my-video/plan.json`, and put in your video and your times. [Every setting is explained here](.claude/skills/make-a-short/SKILL.md#planjson).
 7. Make the Short: `uv run shorts.py make shorts/my-video/plan.json`
 
+For more Shorts from the same video, write more plans beside it. `plan-2.json` makes `short-2.mp4`, and nothing is replaced.
+To make all of those in one go: `uv run shorts.py make shorts/my-video/plan-*.json`
+
 If you record with OBS: it listens to the first sound track, so make sure that everybody is on track 1.

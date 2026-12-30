@@ -66,6 +66,7 @@ The first time takes longest: it asks to install a free helper, and downloads ab
 
 | You want | Say something like |
 |---|---|
+| Several Shorts from one video | "Give me the three best Shorts from this stream" |
 | Your facecam on top, the game below | "My facecam is in the bottom left. Put it on top" |
 | Something hidden | "Blur the number plate". The blur follows it |
 | Big words | "Put a big NOPE on screen when I say no" |

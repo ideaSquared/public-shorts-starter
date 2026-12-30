@@ -11,15 +11,20 @@ Run everything from the folder that has `shorts.py`. Their video is only read, n
 ## Steps
 
 1. **Ready?** Run `uv run shorts.py check`. If `uv` is missing, say what it is (a free tool that fetches the rest) and ask before you install it, with the command from https://docs.astral.sh/uv/getting-started/installation/
-2. **The point.** Ask what the Short should say, in one sentence: "This game is boring", "My cat hates me". Do not start without it. Also ask if anybody or anything has to stay out.
+2. **The point.** Ask what the Short should say, in one sentence: "This game is boring", "My cat hates me". Do not start without it. Also ask if anybody or anything has to stay out. (For several Shorts, the points come in step 4.)
 3. **The words.** `uv run shorts.py words "<video>"`, in the background. It can take as long as the video itself on an old computer, so say so. Then read all of `words.txt`.
 4. **They pick.** Choose about 15 moments by what is said, not by how loud it is: they prove the point, argue with it, or are funny to somebody who was not there.
    Show a numbered list: the time, the words, why it is good. Then STOP and wait for their numbers.
+   **Several Shorts** ("give me five from this stream"): group the list by story. Each group is one Short, with its own point, taken from what they say.
+   They pick the groups. No moment is in two of them. If only two are good, say so, and do not pad it out to five.
 5. **Look.** `uv run shorts.py look "<video>" <seconds>` for each pick, and look at the pictures. Choose the crop, so that what matters is in the tall picture. If there is a facecam, see below.
    Watch for names, addresses, messages and faces that should not be seen. Say what you see, and blur it (below) or leave that clip out.
-6. **The plan.** Write `plan.json` in the video's folder in `shorts/`, as below.
+6. **The plan.** Write `plan.json` in the video's folder in `shorts/`, as below. For several, one each, such as `plan-bad-luck.json`.
+   The words are typed out only once. Give each drawing and its script a name of its own.
 7. **Make it.** `uv run shorts.py make shorts/<name>/plan.json`. Read the subtitles that it prints. If a line makes no sense, ask what was said. Do not guess.
+   For several, `uv run shorts.py make shorts/<name>/plan-*.json` makes them all. If one was not made, put its plan right and make it again.
 8. **Check.** Look at `look.jpg`. Then give them the full path of `short.mp4`, and ask them to watch it with the sound on.
+   `plan-bad-luck.json` makes `short-bad-luck.mp4` and `look-short-bad-luck.jpg`. Check each one, and give the full path of each.
 9. **Learn.** When they correct something that will matter next time, add one line to "What we have learned" below, and tell them.
 
 ## A Short that is already cut
