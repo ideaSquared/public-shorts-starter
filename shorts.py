@@ -9,6 +9,7 @@
     uv run shorts.py look "my video.mp4" 12 95 save pictures from these seconds, to choose what to show
     uv run shorts.py make shorts/my-video/plan.json    make the Short
     uv run shorts.py make shorts/my-video/plan-*.json  make several, one from each plan
+    uv run shorts.py twice shorts/my-video/plan.json   is anything said twice, with a pause between?
 """
 import argparse
 import ctypes
@@ -118,6 +119,34 @@ def snap(start, end, words):
         if a < end < b:
             end = b if b - end <= end - a else a
     return start, end
+
+
+def said_twice(texts):
+    """Which pieces start with two or more words that the piece before ends with, or nearly ends with: [(number of the piece, the words)]"""
+    found = []
+    for number, (one, two) in enumerate(zip(texts, texts[1:]), 1):
+        before, after = [bare(w) for w in one.split()][-6:], [bare(w) for w in two.split()]
+        for many in (5, 4, 3, 2):
+            if len(after) >= many and any(before[at:at + many] == after[:many] for at in range(len(before))):
+                found.append((number, ' '.join(after[:many])))
+                break
+    return found
+
+
+def pieces(sound, rate=16000):
+    """Where there is sound between the pauses, as [start, end] in seconds."""
+    import numpy
+    step = rate // 50
+    loud = numpy.sqrt((sound[:len(sound) // step * step].reshape(-1, step) ** 2).mean(1))
+    if not loud.size or loud.max() < 0.001:
+        return []
+    found = []
+    for at in numpy.flatnonzero(loud > loud.max() * 0.03) / 50:
+        if found and at - found[-1][1] < 0.3:
+            found[-1][1] = at + 0.02
+        else:
+            found.append([at, at + 0.02])
+    return [[max(0, a - 0.1), b + 0.1] for a, b in found if b - a > 0.15]
 
 
 def bleeps(words):
@@ -785,6 +814,34 @@ def make_short(plan_file):
     print('Now watch it all the way through, with the sound on, before you post it.')
 
 
+def twice_command(args):
+    """In a long recording the speech model writes a start that is said twice down once. So here each piece between two pauses is heard on its own."""
+    path = Path(args.plan).resolve()
+    plan = read_plan(path)
+    video = find(plan['video'], path.parent)
+    if not about(video)[1]:
+        raise Problem('This video has no sound, so nothing is said twice.')
+    import numpy
+    from faster_whisper import WhisperModel
+    saved = folder(video) / 'words.json'
+    every = json.loads(saved.read_text(encoding='utf-8'))['words'] if saved.exists() else []
+    model, found, total, quiet = WhisperModel('small', device='cpu', compute_type='int8'), 0, 0, numpy.zeros(8000, numpy.float32)
+    with tempfile.TemporaryDirectory() as temp:
+        for number, clip in enumerate(plan['clips'], 1):
+            start, end = snap(clip['from'], clip['to'], every)
+            wav = Path(temp) / f'{number}.wav'
+            run('-ss', start, '-t', end - start, '-i', video, '-map', '0:a:0', '-ac', 1, '-ar', 16000, wav)
+            sound = samples(wav)
+            cuts = pieces(sound)
+            texts = [' '.join(part.text.strip() for part in model.transcribe(
+                numpy.concatenate([quiet, sound[int(a * 16000):int(b * 16000)], quiet]), language=args.language, condition_on_previous_text=False)[0]) for a, b in cuts]
+            for at, words in said_twice(texts):
+                found += 1
+                print(f'Clip {number}, {total + cuts[at][0]:.1f} seconds into the Short, {start + cuts[at][0]:.1f} in the video: "{words}" twice?\n  {texts[at - 1]} | {texts[at]}', flush=True)
+            total += end - start
+    print(f'{found} to listen to. Some are meant.' if found else 'Nothing is said twice.')
+
+
 def check_command(args):
     import cv2  # noqa: F401  only to see that they are there
     import faster_whisper  # noqa: F401
@@ -825,6 +882,10 @@ def main(argv=None):
     make = commands.add_parser('make', help='make the Short from a plan, or one from each of several')
     make.add_argument('plan', nargs='+')
     make.set_defaults(do=make_command)
+    twice = commands.add_parser('twice', help='is anything in a plan said twice, with a pause between?')
+    twice.add_argument('plan')
+    twice.add_argument('--language', help='such as en, if it guesses wrong')
+    twice.set_defaults(do=twice_command)
     args = parser.parse_args(argv)
     try:
         args.do(args)
