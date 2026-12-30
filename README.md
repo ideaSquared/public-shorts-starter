@@ -8,25 +8,59 @@ Turn a long video into a Short, by asking for it.
 
 ## How to make your first Short
 
-You need a Windows, Mac or Linux computer, and a [paid Claude plan](https://claude.com/pricing). No paid plan? See [other ways](other-ways.md).
+You need a Windows, Mac or Linux computer, and an AI app that can work in a folder on it. Choose the AI that you have. The free plans have limits.
 
-**1. Get the Claude app.** [Download it for Windows](https://claude.ai/claude-code/desktop-download?platform=win) or [for Mac](https://claude.ai/claude-code/desktop-download?platform=mac), install it, and sign in. (On Linux, [follow this](https://code.claude.com/docs/en/desktop-linux).)
+A chatbot in a web page or on your phone cannot cut a video there. Get one of these apps, or use [the chatbot way](other-ways.md#with-any-chatbot-and-any-editing-app) and cut it yourself.
 
-**2. Get this kit.** [Download it here](https://github.com/ideaSquared/public-shorts-starter/archive/refs/heads/main.zip), then unzip it. On Windows, right-click it and choose **Extract All**.
+This kit was made with Claude. The steps for the other three come from their makers' own instructions, and have not been tried with this kit yet.
 
-**3. Open the kit in the app.** Click **Code** at the top of the sidebar. Under the box that you type in, choose **Local**, then **Open folder**, and pick the folder that you unzipped. It is the one with `shorts.py` in it.
+<details open>
+<summary><b>Claude</b> (needs a paid plan)</summary>
 
-**4. Copy where your video is.** On Windows, right-click the video and choose **Copy as path**. On a Mac, hold **Option**, right-click it, and choose **Copy as Pathname**.
+1. **Get the Claude app.** [Download it for Windows](https://claude.ai/claude-code/desktop-download?platform=win) or [for Mac](https://claude.ai/claude-code/desktop-download?platform=mac), install it, and sign in with a [paid plan](https://claude.com/pricing). (On Linux, [follow this](https://code.claude.com/docs/en/desktop-linux).)
+2. **Get this kit.** [Download it here](https://github.com/ideaSquared/public-shorts-starter/archive/refs/heads/main.zip), then unzip it. On Windows, right-click it and choose **Extract All**.
+3. **Open the kit in the app.** Click **Code** at the top of the sidebar. Under the box that you type in, choose **Local**, then **Open folder**, and pick the folder that you unzipped. It is the one with `shorts.py` in it.
 
-**5. Ask for a Short.** Type this, with your own video and your own point:
+</details>
 
-> Make a Short from "C:\Users\me\Videos\my video.mp4". My point is that this game is boring.
+<details>
+<summary><b>ChatGPT</b>, using Codex (has a free plan)</summary>
 
-**6. Pick your moments.** It listens to the video, then shows you a numbered list. Answer with the numbers that you like, such as "3, 7 and 12".
+1. **Get the ChatGPT desktop app.** [Download it here](https://chatgpt.com/download), install it, and sign in. On a Mac with an Intel chip, OpenAI [stops supporting it on 15 January 2027](https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app).
+2. **Get this kit.** [Download it here](https://github.com/ideaSquared/public-shorts-starter/archive/refs/heads/main.zip), then unzip it. On Windows, right-click it and choose **Extract All**.
+3. **Open the kit in the app.** Choose **Codex**, not ChatGPT. Click **Add new project**, and pick the folder that you unzipped. It is the one with `shorts.py` in it.
 
-**7. Watch it.** It tells you where the finished video is. Ask for changes until you like it, then post it yourself.
+</details>
 
-The first time takes longest: it asks to install a free helper, and downloads about half a gigabyte. Listening can take as long as the video itself on an older computer.
+<details>
+<summary><b>Gemini</b>, using Google Antigravity (has a free plan)</summary>
+
+1. **Get Antigravity.** It is Google's app for this, not the Gemini website. [Download the Antigravity app](https://antigravity.google/download), install it, and sign in with your Google account.
+2. **Get this kit.** [Download it here](https://github.com/ideaSquared/public-shorts-starter/archive/refs/heads/main.zip), then unzip it. On Windows, right-click it and choose **Extract All**.
+3. **Open the kit in the app.** Click the **New Project** icon on the left, then **Add Folder**, and pick the folder that you unzipped. It is the one with `shorts.py` in it. Click **Create**. If it asks, choose **Local mode**.
+
+</details>
+
+<details>
+<summary><b>Grok</b>, using Grok Build (has a free plan)</summary>
+
+1. **Get Grok Build.** It used to be called Cursor. [Download it here](https://cursor.com/download), install it, and sign in.
+2. **Get this kit.** [Download it here](https://github.com/ideaSquared/public-shorts-starter/archive/refs/heads/main.zip), then unzip it. On Windows, right-click it and choose **Extract All**.
+3. **Open the kit in the app.** Click **File**, then **Open Folder**, and pick the folder that you unzipped. It is the one with `shorts.py` in it. Then press **Ctrl+I** (**Cmd+I** on a Mac) to open the box that you type in.
+
+</details>
+
+Then, whichever you chose, carry on in the same way.
+
+4. **Copy where your video is.** On Windows, right-click the video and choose **Copy as path**. On a Mac, hold **Option**, right-click it, and choose **Copy as Pathname**.
+5. **Ask for a Short.** Type this, with your own video and your own point:
+
+   > Make a Short from "C:\Users\me\Videos\my video.mp4". My point is that this game is boring.
+
+6. **Pick your moments.** It listens to the video, then shows you a numbered list. Answer with the numbers that you like, such as "3, 7 and 12".
+7. **Watch it.** It tells you where the finished video is. Ask for changes until you like it, then post it yourself.
+
+The first time takes longest: it asks to install a free helper, and downloads about half a gigabyte. Your app may ask before it runs something or uses the internet. Listening can take as long as the video itself on an older computer.
 
 ## What you can ask for
 
@@ -51,13 +85,13 @@ Swearing is bleeped, and starred in the subtitles.
 
 ## Is my video private?
 
-Your video stays on your computer, and it is never changed. Claude gets the typed-out words, and the pictures from the video that it looks at.
+Your video stays on your computer, and it is never changed. The AI that you use gets the typed-out words, and the pictures from the video that it looks at. What happens to them depends on that company and your settings.
 
 ## More
 
-- [Other ways to use it](other-ways.md), without a paid plan
+- [Other ways to use it](other-ways.md): any chatbot, or typing commands yourself
 - [How the example was made](examples/farm)
-- Make it yours: when something annoys you, tell Claude to remember it for next time
+- Make it yours: when something annoys you, tell your AI to remember it for next time
 
 This is shared as it is. I use my own bigger version, and I cannot promise to answer questions or fix things. You are welcome to copy it and change it.
 

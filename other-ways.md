@@ -1,6 +1,6 @@
 # Other ways to use it
 
-The easiest way is in the [README](README.md). These two do not need a paid Claude plan. Choose one.
+The easiest way is in the [README](README.md). These two do not need one of the AI apps listed there. Choose one.
 
 ## With any chatbot, and any editing app
 
