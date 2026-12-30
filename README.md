@@ -59,6 +59,7 @@ Then, whichever you chose, carry on in the same way.
 
 6. **Leave it to listen.** This is the long bit. A 24-minute video took 6 minutes on my computer, and on an older one it can take as long as the video.
    Go and do something else, but do not let the computer go to sleep. It only does this once for each video.
+   If you have an Nvidia graphics card, it asks if it can use it. That is much quicker, but it downloads about 3 GB the first time. Other cards cannot do this.
 7. **Pick your moments.** It shows you a numbered list. Answer with the numbers that you like, such as "3, 7 and 12".
 8. **Watch it.** It tells you where the finished video is. Ask for changes until you like it, then post it yourself.
 

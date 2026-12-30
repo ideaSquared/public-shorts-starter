@@ -11,8 +11,11 @@ Run everything from the folder that has `shorts.py`. Their video is only read, n
 ## Steps
 
 1. **Ready?** Run `uv run shorts.py check`. If `uv` is missing, say what it is (a free tool that fetches the rest) and ask before you install it, with the command from https://docs.astral.sh/uv/getting-started/installation/
+   It also says which graphics card there is. If it is an Nvidia one, tell them that it can listen several times faster and hears more words right, but needs one download of about 3 GB. Ask if they want that.
+   If yes, add `--gpu` to every `words`. Write their answer in "What we have learned", so that you ask only once. With any other card, or none, do not offer it: it uses the processor.
 2. **The point.** Ask what the Short should say, in one sentence: "This game is boring", "My cat hates me". Do not start without it. Also ask if anybody or anything has to stay out. (For several Shorts, the points come in step 4.)
-3. **The words.** `uv run shorts.py words "<video>"`, in the background. **Before you start it, tell them that there is a wait**: often a quarter of the length of the video, and as long as the video on an old computer.
+3. **The words.** `uv run shorts.py words "<video>"`, in the background. **Before you start it, tell them that there is a wait**: often a quarter of the length of the video, and as long as the video on an old computer. With `--gpu` it is much shorter, after the download.
+   If the card does not work, it says so and starts again on the processor by itself: tell them that it takes longer now.
    They can do something else, but the computer has to stay awake. After a few minutes it prints how long is left: pass that on. It is only done once for each video. Then read all of `words.txt`.
 4. **They pick.** Choose about 15 moments by what is said, not by how loud it is: they prove the point, argue with it, or are funny to somebody who was not there.
    Show a numbered list: the time, the words, why it is good. Then STOP and wait for their numbers.

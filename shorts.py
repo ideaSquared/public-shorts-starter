@@ -11,9 +11,11 @@
     uv run shorts.py make shorts/my-video/plan-*.json  make several, one from each plan
 """
 import argparse
+import ctypes
 import glob
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -40,6 +42,7 @@ PLACES = {'top': ('scale=860:560:force_original_aspect_ratio=decrease', '(W-w)/2
           'middle': ('scale=900:640:force_original_aspect_ratio=decrease', '(W-w)/2', '780-h/2'),
           'full': (f'scale={WIDE}:{TALL}:force_original_aspect_ratio=increase,crop={WIDE}:{TALL}', '(W-w)/2', '(H-h)/2')}
 MOVES = ('pop', 'slide', 'drop', 'shake', 'still')
+ON_CARD, PROBLEM = 'SHORTS_ON_CARD', 4     # set in the program that listens on the graphics card, and how it ends when the video is the problem
 PICTURES = ('.png', '.jpg', '.jpeg', '.gif', '.apng')
 SOUNDS = HERE / 'sounds'
 STYLES = HERE / 'styles'
@@ -540,6 +543,49 @@ def time_left(done, length, spent):
     return 'nearly done' if minutes < 2 else f'about {minutes} minutes left'
 
 
+def card():
+    """The name of the Nvidia graphics card and its memory in MB, or None. The speech library cannot use any other make."""
+    try:
+        said = subprocess.run(['nvidia-smi', '--query-gpu=name,memory.total', '--format=csv,noheader,nounits'],
+                              capture_output=True, text=True, errors='replace', timeout=30)
+        name, memory = said.stdout.splitlines()[0].rsplit(',', 1)
+        return name.strip(), int(memory)
+    except (OSError, subprocess.TimeoutExpired, IndexError, ValueError):
+        return None
+
+
+def nvidia_parts():
+    """Let the speech library find the Nvidia parts that uv fetched."""
+    for place in sys.path:
+        for found in sorted(Path(place or '.').glob('nvidia/*/bin')):               # Windows
+            os.add_dll_directory(str(found.resolve()))
+            os.environ['PATH'] = f'{found.resolve()}{os.pathsep}{os.environ["PATH"]}'
+        for found in sorted(Path(place or '.').glob('nvidia/*/lib/lib*.so.*')):     # Linux
+            ctypes.CDLL(str(found), mode=ctypes.RTLD_GLOBAL)
+
+
+def on_the_card(args, video):
+    """Listen on the graphics card, in a program of its own: it needs more parts, and a card that will not do can end the program. True if it worked."""
+    if not card():
+        print('There is no Nvidia card here that can be used, so this uses the processor.', flush=True)
+        return False
+    command = [os.environ.get('UV') or 'uv', 'run', '--with', 'nvidia-cublas-cu12==12.*', '--with', 'nvidia-cudnn-cu12==9.*',
+               str(HERE / 'shorts.py'), 'words', str(video), '--gpu', '--again']
+    for name in ('model', 'language'):
+        if getattr(args, name):
+            command += [f'--{name}', getattr(args, name)]
+    print('Using the graphics card. The first time, about 3 GB is downloaded.', flush=True)
+    try:
+        ended = subprocess.run(command, env={**os.environ, ON_CARD: '1'}).returncode
+    except OSError:
+        ended = None
+    if ended == PROBLEM:        # it has said what is wrong with the video, and the processor would find the same
+        sys.exit(1)
+    if ended != 0:
+        print('The graphics card did not work, so this starts again on the processor.', flush=True)
+    return ended == 0
+
+
 def words_command(args):
     video = find(args.video)
     length, sound = about(video)
@@ -549,19 +595,34 @@ def words_command(args):
     saved = out / 'words.json'
     if saved.exists() and not args.again:
         old = json.loads(saved.read_text(encoding='utf-8'))
-        if old['video'] == stamp(video) and old['model'] == args.model:
+        if old['video'] == stamp(video) and args.model in (None, old['model']):
             print(f'Done before: {out / "words.txt"}\nTo do it again, add --again')
             return
+    if args.gpu and ON_CARD in os.environ:
+        found = card()
+        try:
+            return listen(video, length, args.language, True, args.model or ('turbo' if found and found[1] > 3500 else 'small'))
+        except Problem as problem:
+            print(f'PROBLEM: {problem}', file=sys.stderr)
+            sys.exit(PROBLEM)
+    if not (args.gpu and on_the_card(args, video)):
+        listen(video, length, args.language, False, args.model or 'small')
+
+
+def listen(video, length, language, on_card, name):
+    if on_card:
+        nvidia_parts()
     from faster_whisper import WhisperModel
-    print(f'Getting the "{args.model}" speech model. The first time, it is downloaded, which can take a few minutes.', flush=True)
-    model = WhisperModel(args.model, device='cuda' if args.gpu else 'cpu', compute_type='int8')
+    print(f'Getting the "{name}" speech model. The first time, it is downloaded, which can take a few minutes.', flush=True)
+    model = WhisperModel(name, device='cuda' if on_card else 'cpu', compute_type='int8_float16' if on_card else 'int8')
     with tempfile.TemporaryDirectory() as temp:
         wav = Path(temp) / 'sound.wav'
         run('-i', video, '-map', '0:a:0', '-ac', 1, '-ar', 16000, wav)
-        print(f'Listening to {length / 60:.0f} minutes of sound. On an older computer that can take as long as the video. '
-              'You can do something else, but keep the computer awake.', flush=True)
-        began = time.monotonic()
-        heard, info = model.transcribe(samples(wav), word_timestamps=True, vad_filter=True, language=args.language)
+        print(f'Listening to {length / 60:.0f} minutes of sound. '
+              + ('' if on_card else 'On an older computer that can take as long as the video. ')
+              + 'You can do something else, but keep the computer awake.', flush=True)
+        heard, info = model.transcribe(samples(wav), word_timestamps=True, vad_filter=True, language=language)
+        began = time.monotonic()       # it has looked for the talking first, in all of the video, which would make the first guesses far too long
         lines, words, told = [], [], 0
         for part in heard:
             lines.append(f'{part.start:.1f}-{part.end:.1f}  {part.text.strip()}')
@@ -571,8 +632,9 @@ def words_command(args):
                 print(f'  {part.end / 60:.0f} of {length / 60:.0f} minutes, {time_left(part.end, length, time.monotonic() - began)}', flush=True)
     if not words:
         raise Problem('No talking was found in this video.')
+    out = folder(video)
     (out / 'words.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    saved.write_text(json.dumps({'video': stamp(video), 'model': args.model, 'words': words}, ensure_ascii=False), encoding='utf-8')
+    (out / 'words.json').write_text(json.dumps({'video': stamp(video), 'model': name, 'words': words}, ensure_ascii=False), encoding='utf-8')
     print(f'{len(words)} words, language: {info.language}\n{out / "words.txt"}')
 
 
@@ -734,6 +796,11 @@ def check_command(args):
     if 'zscale' not in filters:
         print('NOTE: HDR video, from newer phones, cannot be converted on this computer. Film with HDR off.')
     print('Everything is ready.')
+    found = card()
+    if found:
+        print(f'Graphics card: {found[0]}. It can listen several times faster, with --gpu, after a download of about 3 GB, once.')
+    else:
+        print('Graphics card: no Nvidia one, so listening uses the processor. It cannot use AMD, Intel or Apple ones.')
 
 
 def main(argv=None):
@@ -745,9 +812,9 @@ def main(argv=None):
     commands.add_parser('check', help='is everything ready?').set_defaults(do=check_command)
     words = commands.add_parser('words', help='type out every word, with its time')
     words.add_argument('video')
-    words.add_argument('--model', default='small', help='tiny and base are quicker, medium and large-v3-turbo hear better')
+    words.add_argument('--model', help='small is the usual, and turbo with --gpu. tiny and base are quicker, medium and turbo hear better')
     words.add_argument('--language', help='such as en, if it guesses wrong')
-    words.add_argument('--gpu', action='store_true', help='quicker, but needs an Nvidia card with CUDA set up')
+    words.add_argument('--gpu', action='store_true', help='use an Nvidia graphics card: quicker, and hears better. Fetches what it needs, about 3 GB, once')
     words.add_argument('--again', action='store_true', help='do it again')
     words.set_defaults(do=words_command)
     look = commands.add_parser('look', help='save pictures from the video')
