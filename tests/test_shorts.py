@@ -31,6 +31,18 @@ class Words(unittest.TestCase):
         self.assertLess(start, 1)
         self.assertTrue(1.1 < end <= 1.3)
 
+    def test_a_start_that_is_said_again_after_a_pause_is_found(self):
+        self.assertEqual(shorts.said_twice(['It is free.', 'Bread rises,', 'bread rises in the warm.']), [(2, 'bread rises')])
+        self.assertEqual(shorts.said_twice(['We tried it and it did...', 'It did that twice.']), [(1, 'it did')])
+        self.assertEqual(shorts.said_twice(['I bake it.', 'It cools.', 'And we eat it.', 'And you?', '']), [])
+
+    def test_sound_is_split_at_the_pauses(self):
+        import numpy
+        talk, pause, breath = numpy.full(16000, 0.2, numpy.float32), numpy.zeros(8000, numpy.float32), numpy.zeros(1600, numpy.float32)
+        found = shorts.pieces(numpy.concatenate([talk, breath, talk, pause, talk]))
+        self.assertEqual([[round(float(a), 1), round(float(b), 1)] for a, b in found], [[0, 2.2], [2.5, 3.7]])
+        self.assertEqual(shorts.pieces(pause), [])
+
     def test_the_wait_is_said_in_minutes(self):
         self.assertEqual(shorts.time_left(600, 7800, 150), 'about 30 minutes left')
         self.assertEqual(shorts.time_left(7700, 7800, 1900), 'nearly done')

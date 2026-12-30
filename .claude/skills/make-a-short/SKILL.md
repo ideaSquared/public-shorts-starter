@@ -27,7 +27,9 @@ Run everything from the folder that has `shorts.py`. Their video is only read, n
    The words are typed out only once. Give each drawing and its script a name of its own.
 7. **Make it.** `uv run shorts.py make shorts/<name>/plan.json`. Read the subtitles that it prints. If a line makes no sense, ask what was said. Do not guess.
    For several, `uv run shorts.py make shorts/<name>/plan-*.json` makes them all. If one was not made, put its plan right and make it again.
-8. **Check.** Look at `look.jpg`. Then give them the full path of `short.mp4`, and ask them to watch it with the sound on.
+8. **Check.** If one person talks for most of it, run `uv run shorts.py twice shorts/<name>/plan.json`. It finds a start that is said twice with a pause between ("The best bit... The best bit is"), which `words.txt` shows only once.
+   Use another take that is whole. If there is none, end one clip before the first try and start the next clip after it. Some are meant, and it misses some, so ask them to listen for it too.
+   Look at `look.jpg`. Then give them the full path of `short.mp4`, and ask them to watch it with the sound on.
    `plan-bad-luck.json` makes `short-bad-luck.mp4` and `look-short-bad-luck.jpg`. Check each one, and give the full path of each.
 9. **Learn.** When they correct something that will matter next time, add one line to "What we have learned" below, and tell them.
 
@@ -144,7 +146,7 @@ For a name, a message, an address, a number plate or a stranger's face.
 Give them these with the finished Short. They check, and they post it.
 
 - **Check first**: every name, face, address or message that can be seen, birthdays, home towns and phone numbers that are said, and who is in it that has not been asked.
-- **Facts**: list anything said or shown that could be wrong, such as a number, a date or a price. Open the source and read it. If nothing backs it up, say so.
+- **Facts**: list anything said or shown that could be wrong, such as a number, a date or a price. Open the source and read it. If nothing backs it up, say so. If it holds, offer to show where it is from while it is said, such as "Source: Ofcom, 2026".
 - **Listen on a phone speaker**, because that is how many people will hear it.
 - **Words to post with it**, if they want them: a title, and a first line that does not repeat the Short. It must be true, and in their words, not an advert.
 - **Afterwards**, if they come back with how it did: how many watched to the end says more than the views. Write down what worked in "What we have learned".
