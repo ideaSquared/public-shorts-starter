@@ -16,7 +16,7 @@ Run everything from the folder that has `shorts.py`. Their video is only read, n
 4. **They pick.** Choose about 15 moments by what is said, not by how loud it is: they prove the point, argue with it, or are funny to somebody who was not there.
    Show a numbered list: the time, the words, why it is good. Then STOP and wait for their numbers.
 5. **Look.** `uv run shorts.py look "<video>" <seconds>` for each pick, and look at the pictures. Choose the crop, so that what matters is in the tall picture.
-   Watch for names, addresses, messages and faces that should not be seen. Say what you see: this tool cannot blur, so leave that clip out.
+   Watch for names, addresses, messages and faces that should not be seen. Say what you see, and blur it (below) or leave that clip out.
 6. **The plan.** Write `plan.json` in the video's folder in `shorts/`, as below.
 7. **Make it.** `uv run shorts.py make shorts/<name>/plan.json`. Read the subtitles that it prints. If a line makes no sense, ask what was said. Do not guess.
 8. **Check.** Look at `look.jpg`. Then give them the full path of `short.mp4`, and ask them to watch it with the sound on.
@@ -29,6 +29,31 @@ Run everything from the folder that has `shorts.py`. Their video is only read, n
 - The clips can go in a new order, but never so that somebody seems to say something that they did not mean.
 - A word that insults a group of people is cut out, not bleeped.
 
+## Graphics and sounds
+
+Offer them after the first version, or when they ask: "put a big NOPE there", "show my cat when I say cat". One or two in a Short.
+Each lands on the word that it is about, and shows something that the video does not. All of them go in `show`:
+
+- **Big words**: `{"at": 819.2, "words": "NOPE", "move": "shake", "sound": "bonk"}`. One to three words, and not the same ones as the subtitle.
+- **A picture that they have**: `{"at": 819.2, "picture": "C:/.../cat.jpg", "place": "top", "move": "slide"}`. A `.gif` works too.
+- **A drawing** (an arrow, a score, a chart, a sticker): draw it yourself as a .png with a see-through background, 1000 pixels wide or more.
+  Write a small script beside the plan, and run it with `uv run --no-project --with pillow python <script>`. `font/luckiest-guy.ttf` matches the subtitles.
+- **A drawing that moves** (a number counting up, a bar filling): the same, but save about 30 pictures as one `.apng`. `examples/farm/draw.py` shows how.
+- **A sound by itself**: `{"at": 819.2, "sound": "record-scratch", "volume": 40}`. The sounds are in `sounds/`, and a file of their own works too.
+  Put it just after a word, not on top of it.
+
+Look at every drawing before you use it. Afterwards run `look` on `short.mp4` at those seconds, and see that nothing covers a face or the subtitles.
+Do not take a picture or a sound from the internet unless they are allowed to use it. A number or a fact on screen has to be true: ask where it is from.
+
+## Blur
+
+For a name, a message, an address, a number plate or a stranger's face.
+
+1. `uv run shorts.py look "<video>" <seconds> --grid` draws lines 10 percent apart. Read the box off it: left, top, width, height.
+2. `"blur": [{"box": [70, 5, 25, 10], "from": 816, "to": 820}]`, in the clip. Without `from` and `to` it stays all through. Beside `clips`, it is in every clip: for a chat window that is always there.
+3. The box does **not** follow what moves. Make it big enough, or use a few boxes one after another. If that does not work, leave the clip out.
+4. Look at `short.mp4` for every half second that something is blurred. Tell them to check too: one frame is enough for somebody to read a name.
+
 ## Never
 
 - Write their opinion for them, or make a voice that sounds like them.
@@ -37,13 +62,15 @@ Run everything from the folder that has `shorts.py`. Their video is only read, n
 
 ## plan.json
 
-`plan-example.json` is a whole one.
+`examples/farm/plan.json` is a whole one, with everything in it.
 
 | Key | What it is |
 |---|---|
-| `video` | The full path. On Windows, write it with `/` |
+| `video` | The full path, or the name of a file beside the plan. On Windows, write it with `/` |
 | `clips` | In the order they play. `from` and `to` are seconds of the video. A cut inside a word moves to the edge of the word |
 | `crop`, in a clip | `middle` (the usual), `left`, `right`, a number from 0 (left) to 100 (right), or `whole` for the whole picture with a soft background |
+| `show`, in a clip | Graphics and sounds, as above. `at` is a second of the video, like `from`. `for` is how many seconds: 2 if left out. `place` of a picture: `top`, `middle`, or `full` for the whole screen. `move`: `pop` (the usual), `slide`, `drop`, `shake` or `still`. `sound`, and `volume` from 0 to 100: 50 if left out |
+| `blur` | What to hide, as above. In a clip, or beside `clips` for all of them |
 | `fix` | Words that were heard wrong: `{"bridge lock": "bridge look"}`. `""` leaves them out. For the whole video, or in one clip |
 | `colour` | Of the subtitles: `yellow`, `white`, `blue`, `green`, `pink` or `orange` |
 | `bleep` | `false` leaves swearing in the sound. The subtitles are starred either way |

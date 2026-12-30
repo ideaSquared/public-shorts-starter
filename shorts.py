@@ -28,6 +28,15 @@ SWEAR = re.compile(r"^(mother|bull|horse|dip|dumb|jack|god)?-?(fuck|shit|cunt|bi
                    r"|bellend|slut|whore)|^(ass|asses|dick|dicks|cock|cocks|prick|pricks|knobhead|tits)$", re.I)
 
 
+# Where a picture goes: how big it is made, and where it is put. Clear of the subtitles and of the buttons in the apps
+PLACES = {'top': ('scale=860:560:force_original_aspect_ratio=decrease', '(W-w)/2', '510-h/2'),
+          'middle': ('scale=900:640:force_original_aspect_ratio=decrease', '(W-w)/2', '780-h/2'),
+          'full': (f'scale={WIDE}:{TALL}:force_original_aspect_ratio=increase,crop={WIDE}:{TALL}', '(W-w)/2', '(H-h)/2')}
+MOVES = ('pop', 'slide', 'drop', 'shake', 'still')
+PICTURES = ('.png', '.jpg', '.jpeg', '.gif', '.apng')
+SOUNDS = HERE / 'sounds'
+
+
 class Problem(Exception):
     """Something the person can put right. Shown without a traceback."""
 
@@ -144,25 +153,129 @@ def framing(crop):
     return f'scale={WIDE}:{TALL}:force_original_aspect_ratio=increase,crop={WIDE}:{TALL}:(iw-ow)*{place / 100}:(ih-oh)/2'
 
 
+def graphics(clip, start, end, number, beside=None):
+    """What to add to a clip, timed from its start: ([[start, end, words, move]], [[start, end, picture, place, move]], [[start, sound, volume]])"""
+    big, pictures, noises = [], [], []
+    for item in clip.get('show', []):
+        at, seconds = item.get('at'), item.get('for', 2)
+        words, picture, noise = item.get('words'), item.get('picture'), item.get('sound')
+        if not isinstance(at, (int, float)) or not start - 0.5 <= at < end:
+            raise Problem(f'Clip {number}: "at" in "show" is a second of the video, between {start:.1f} and {end:.1f}')
+        if not isinstance(seconds, (int, float)) or seconds <= 0 or (words and picture) or not (words or picture or noise):
+            raise Problem(f'Clip {number}: each "show" needs "at", and "words", "picture" or "sound". Words and a picture need one each. '
+                          '"for" is how many seconds')
+        place = item.get('place', 'top')
+        move = item.get('move', 'still' if place == 'full' else 'pop')
+        if place not in PLACES or move not in MOVES:
+            raise Problem(f'Clip {number}: "place" is one of {", ".join(PLACES)}, and "move" is one of {", ".join(MOVES)}')
+        begin = max(0, at - start)
+        finish = min(begin + seconds, end - start)
+        if words:
+            big.append([begin, finish, words, move])
+        if picture:
+            picture = find(picture, beside)
+            if picture.suffix.lower() not in PICTURES:
+                raise Problem(f'A picture has to be one of {", ".join(PICTURES)}: {picture}')
+            pictures.append([begin, finish, picture, place, move])
+        if noise:
+            volume = item.get('volume', 50)
+            if isinstance(volume, bool) or not isinstance(volume, (int, float)) or not 0 <= volume <= 100:
+                raise Problem(f'Clip {number}: "volume" is a number from 0 to 100')
+            ours = SOUNDS / f'{noise}.wav'
+            if not ours.is_file() and not Path(noise).suffix:
+                raise Problem(f'There is no sound called "{noise}". There is: {", ".join(sorted(s.stem for s in SOUNDS.glob("*.wav")))}')
+            noises.append([begin, ours if ours.is_file() else find(noise, beside), volume])
+    return big, pictures, noises
+
+
+def source(picture, length):
+    """How a picture is opened, so that it lasts for the whole clip."""
+    kind = {'.gif': ['-ignore_loop', 0], '.apng': ['-f', 'apng']}.get(picture.suffix.lower(), ['-loop', 1, '-framerate', FPS])
+    return [*kind, '-t', f'{length:.3f}', '-i', picture]
+
+
+def layers(pictures, first):
+    """The filters that put pictures on [base], and end in [seen]. first is the number of the first picture among the inputs."""
+    chain, under = '', 'base'
+    for i, (start, end, picture, place, move) in enumerate(pictures):
+        size, x, y = PLACES[place]
+        since = f'(t-{start:.3f})'
+        if move == 'pop':
+            grow = f'min(1,0.6+0.4*max(0,{since})/0.13)'
+            size += f",scale=w='max(2,iw*{grow})':h='max(2,ih*{grow})':eval=frame"
+        elif move == 'slide':
+            x += f'-W*pow(1-min(1,max(0,{since})/0.35),3)'
+        elif move == 'drop':
+            y += f'-H*pow(1-min(1,max(0,{since})/0.35),3)'
+        elif move == 'shake':
+            x += f'+16*sin(55*{since})'
+        # one that moves by itself starts when it is shown. The others are there all along, and only become visible
+        when = f'setpts=PTS-STARTPTS+{start:.3f}/TB,' if picture.suffix.lower() in ('.gif', '.apng') else ''
+        chain += (f"[{first + i}:v]{when}fps={FPS},format=rgba,{size}[pic{i}];"
+                  f"[{under}][pic{i}]overlay=x='{x}':y='{y}':enable='between(t,{start:.3f},{end:.3f})'[on{i}];")
+        under = f'on{i}'
+    return f'{chain}[{under}]null[seen];'
+
+
+def hide(blurs, start, end):
+    """The filters that blur parts of the video, from [0:v:0] to [safe]. A box is left, top, width and height, in percent of the video."""
+    chain, under = '[0:v:0]format=yuv420p[b0];', 'b0'
+    for i, blur in enumerate(blurs, 1):
+        box = blur.get('box')
+        if (not isinstance(box, list) or len(box) != 4 or any(isinstance(n, bool) or not isinstance(n, (int, float)) for n in box)
+                or min(box) < 0 or min(box[2:]) < 1 or box[0] + box[2] > 100.01 or box[1] + box[3] > 100.01):
+            raise Problem(f'A "box" to blur is [left, top, width, height] in percent of the video, such as [70, 5, 25, 10], not {box}')
+        begin, finish = blur.get('from', start), blur.get('to', end)
+        if not all(isinstance(n, (int, float)) for n in (begin, finish)) or begin >= finish:
+            raise Problem('"from" and "to" of a blur are seconds of the video, with "to" after "from"')
+        if finish <= start or begin >= end:
+            continue
+        left, top, width, height = (n / 100 for n in box)
+        chain += (f"[{under}]split[k{i}][c{i}];[c{i}]crop=w='max(8,iw*{width:.4f})':h='max(8,ih*{height:.4f})':x='iw*{left:.4f}':y='ih*{top:.4f}',"
+                  f"pixelize=w=32:h=32,gblur=sigma=22:steps=2[z{i}];"
+                  f"[k{i}][z{i}]overlay=x='W*{left:.4f}':y='H*{top:.4f}':enable='between(t,{begin - start:.3f},{finish - start:.3f})'[b{i}];")
+        under = f'b{i}'
+    return f'{chain}[{under}]null[safe];'
+
+
+def noise_filters(noises, first, length):
+    """The filters that add sounds to [voice], and end in [a]."""
+    chain, names = '', ''
+    for i, (start, _, volume) in enumerate(noises):
+        chain += (f'[{first + i}:a:0]aresample=48000,aformat=channel_layouts=stereo,volume={volume / 100:.2f},'
+                  f'adelay={round(start * 1000)}:all=1,atrim=end={length:.3f}[n{i}];')
+        names += f'[n{i}]'
+    return f'{chain}[voice]{names}amix=inputs={len(noises) + 1}:duration=first:normalize=0[a]'
+
+
 def clock(seconds):
     hundredths = max(0, round(seconds * 100))
     return f'{hundredths // 360000}:{hundredths // 6000 % 60:02}:{hundredths // 100 % 60:02}.{hundredths % 100:02}'
 
 
-def styled(lines, colour):
-    """The subtitles as an .ass file."""
+def styled(lines, colour, big=()):
+    """The subtitles, and any big words, as an .ass file."""
     if colour not in COLOURS:
         raise Problem(f'"colour" has to be one of {", ".join(COLOURS)}, not {colour!r}')
     red, green, blue = (COLOURS[colour][i:i + 2] for i in (0, 2, 4))
     top = ['[Script Info]', 'ScriptType: v4.00+', f'PlayResX: {WIDE}', f'PlayResY: {TALL}', 'WrapStyle: 0', 'ScaledBorderAndShadow: yes', '',
            '[V4+ Styles]', 'Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, '
            'Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-           f'Style: Say,Luckiest Guy,100,&H00{blue}{green}{red},&H00101010,&H80000000,0,1,9,3,2,60,60,620,1', '',
+           f'Style: Say,Luckiest Guy,100,&H00{blue}{green}{red},&H00101010,&H80000000,0,1,9,3,2,60,60,620,1',
+           'Style: Big,Luckiest Guy,150,&H00FFFFFF,&H00101010,&H80000000,0,1,12,5,8,60,60,260,1', '',
            '[Events]', 'Format: Layer, Start, End, Style, Text']
     for start, end, text in lines:
         text = re.sub(r'[{}\\\r\n]', '', ' '.join(star(w) for w in text.split())).upper()
         size = '' if len(text) <= LETTERS + 2 else r'{\fs%d}' % max(56, 100 * (LETTERS + 2) // len(text))
         top.append(f'Dialogue: 0,{clock(start)},{clock(end)},Say,{size}{text}')
+    for start, end, text, move in big:
+        text = re.sub(r'[{}\\\r\n]', '', ' '.join(star(w) for w in text.split())).upper()
+        moves = {'pop': r'\fscx60\fscy60\t(0,130,\fscx100\fscy100)',
+                 'slide': r'\move(-700,260,540,260,0,250)',
+                 'drop': r'\move(540,-300,540,260,0,250)',
+                 'shake': ''.join(rf'\t({ms},{ms + 50},\frz{4 if ms % 100 else -4})' for ms in range(0, round((end - start) * 1000), 50)),
+                 'still': ''}
+        top.append(f'Dialogue: 1,{clock(start)},{clock(end)},Big,{{\\fad(60,80){moves[move]}}}{text}')
     return '\n'.join(top) + '\n'
 
 
@@ -175,8 +288,11 @@ def folder(video):
     return path
 
 
-def find(video):
-    path = Path(video).expanduser()
+def find(name, beside=None):
+    """The full path of a file. One in a plan can also be named from the folder that the plan is in."""
+    path = Path(name).expanduser()
+    if beside and not path.is_file():
+        path = beside / path
     if not path.is_file():
         raise Problem(f'There is no file here: {path}')
     return path.resolve()
@@ -235,7 +351,8 @@ def look_command(args):
         if not 0 <= second < length:
             raise Problem(f'The video is {length:.0f} seconds long, so there is no second {second:g}')
         picture = out / f'look-{second:g}.jpg'
-        run('-ss', second, '-i', video, '-frames:v', 1, '-vf', 'scale=960:-2', picture)
+        run('-ss', second, '-i', video, '-frames:v', 1, '-vf',
+            'scale=960:-2' + (',drawgrid=w=iw/10:h=ih/10:c=yellow@0.7' if args.grid else ''), picture)
         print(picture)
 
 
@@ -257,7 +374,7 @@ def read_plan(path):
 def make_command(args):
     path = Path(args.plan).resolve()
     plan = read_plan(path)
-    video = find(plan['video'])
+    video = find(plan['video'], path.parent)
     length, sound = about(video)
     if not sound:
         raise Problem('This video has no sound.')
@@ -279,20 +396,28 @@ def make_command(args):
             here = [[a - start, b - start, w] for a, b, w in every if start <= (a + b) / 2 <= end]
             quiet = bleeps(here) if plan.get('bleep', True) else []
             lines = subtitles(correct(here, {**plan.get('fix', {}), **clip.get('fix', {})}))
-            (temp / 'clip.ass').write_text(styled(lines, plan.get('colour', 'yellow')), encoding='utf-8')
+            big, pictures, noises = graphics(clip, start, end, number, path.parent)
+            blurs, long = plan.get('blur', []) + clip.get('blur', []), end - start
+            (temp / 'clip.ass').write_text(styled(lines, plan.get('colour', 'yellow'), big), encoding='utf-8')
             print(f'\nClip {number}: {start:.1f} to {end:.1f}', flush=True)
             for a, _, text in lines:
                 print(f'  {total + a:5.1f}  {" ".join(star(w) for w in text.split())}')
+            extras = [(a, f'on screen: {words}') for a, _, words, _ in big] + [(a, f'on screen: {p.name}') for a, _, p, *_ in pictures]
+            for a, what in sorted(extras + [(a, f'sound: {s.stem}') for a, s, _ in noises]):
+                print(f'  {total + a:5.1f}  [{what}]')
             when = '+'.join(f'between(t,{a:.3f},{b:.3f})' for a, b in quiet) or '0'
-            graph = (f"[0:v:0]{framing(clip.get('crop', 'middle'))},fps={FPS},setsar=1,ass=clip.ass:fontsdir=.,format=yuv420p[v];"
+            graph = (f"{hide(blurs, start, end)}[safe]{framing(clip.get('crop', 'middle'))},fps={FPS},setsar=1[base];{layers(pictures, 1)}"
+                     f"[seen]ass=clip.ass:fontsdir=.,format=yuv420p[v];"
                      f"[0:a:0]aresample=48000,aformat=channel_layouts=stereo,volume=0:enable='{when}'[talk];"
-                     f"sine=f=1000:r=48000:d={end - start:.3f},aformat=channel_layouts=stereo,volume=0.4,"
-                     f"volume=0:enable='not({when})'[beep];[talk][beep]amix=inputs=2:duration=first:normalize=0[a]")
+                     f"sine=f=1000:r=48000:d={long:.3f},aformat=channel_layouts=stereo,volume=0.4,"
+                     f"volume=0:enable='not({when})'[beep];[talk][beep]amix=inputs=2:duration=first:normalize=0[voice];"
+                     + noise_filters(noises, 1 + len(pictures), long))
             part = f'{number}.mkv'
-            run('-ss', f'{start:.3f}', '-t', f'{end - start:.3f}', '-i', video, '-filter_complex', graph, '-map', '[v]', '-map', '[a]',
-                '-c:v', 'libx264', '-preset', 'veryfast', '-crf', 19, '-c:a', 'pcm_s16le', part, cwd=temp)
+            more = [arg for p in pictures for arg in source(p[2], long)] + [arg for n in noises for arg in ('-i', n[1])]
+            run('-ss', f'{start:.3f}', '-t', f'{long:.3f}', '-i', video, *more, '-filter_complex', graph, '-map', '[v]', '-map', '[a]',
+                '-t', f'{long:.3f}', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', 19, '-c:a', 'pcm_s16le', part, cwd=temp)
             parts.append(part)
-            total, beeped = total + end - start, beeped + len(quiet)
+            total, beeped = total + long, beeped + len(quiet)
         (temp / 'parts.txt').write_text(''.join(f"file '{p}'\n" for p in parts), encoding='utf-8')
         # -14 LUFS is about how loud most Shorts are
         run('-f', 'concat', '-i', 'parts.txt', '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', 48000, '-c:a', 'aac',
@@ -333,6 +458,7 @@ def main(argv=None):
     look = commands.add_parser('look', help='save pictures from the video')
     look.add_argument('video')
     look.add_argument('seconds', nargs='+', type=float)
+    look.add_argument('--grid', action='store_true', help='draw lines, 10 percent apart, to find the box to blur')
     look.set_defaults(do=look_command)
     make = commands.add_parser('make', help='make the Short from a plan')
     make.add_argument('plan')
